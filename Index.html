@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breaker &amp; Wire Sizer (prototype)</title>
+<meta name="claude:search" content="Single-page prototype with a pipe fill calculator, a voltage drop calculator (single load, branch circuit, DC emergency lighting) that sizes the breaker and copper or aluminum wire for fixed electric heating, lighting circuits, welders, motors, dwelling service calculations and general loads. Handles single heaters, grouped heaters, 80% or 100% rated breakers and tap conductors, with Canadian Electrical Code rule references.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1a1d21;--mut:#5f6b7a;--bd:#d9dee5;--ac:#d97706;--bad:#b91c1c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1e2328;--tx:#eef1f4;--mut:#9aa6b5;--bd:#333b44;--ac:#f59e0b;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1e2328;--tx:#eef1f4;--mut:#9aa6b5;--bd:#333b44;--ac:#f59e0b;--bad:#f87171;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:8px;min-height:36px;margin-bottom:12px}
+.crumb{flex:1;font-size:.8rem;color:var(--mut)}
+.top button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+h1{font-size:1.25rem;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{padding:14px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-size:1.05rem;cursor:pointer}
+.opt.sel{border-color:var(--ac);border-width:2px}
+.opt:disabled{opacity:.5}
+.opt small{display:block;font-size:.72rem;color:var(--mut);margin-top:2px}
+.hint{font-size:.85rem;color:var(--mut);margin:0 0 10px}
+.grid.g3{grid-template-columns:1fr 1fr 1fr}
+.err{color:var(--bad);font-size:.9rem;margin:0 0 10px}input.bad,select.bad{border-color:var(--bad);border-width:2px}
+.fl{display:block;font-size:.85rem;color:var(--mut);margin-bottom:10px}.fl input,.fl select{display:block;width:100%;margin-top:4px}
+input,select{font:inherit;padding:12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);box-sizing:border-box}
+.row{display:flex;gap:8px;margin-bottom:12px}.row input{flex:1;min-width:0}
+.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#111;font:inherit;font-weight:700;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:10px}
+.card.warn{border-color:var(--bad)}.card.warn .lab{color:var(--bad)}
+.big{font-size:1.9rem;font-weight:700}
+.lab{font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.why{font-size:.88rem;color:var(--mut);margin-top:4px}
+small.n{display:block;color:var(--mut);font-size:.8rem;margin-top:10px}
+:root{--ok:#15803d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#4ade80;--warn:#fbbf24}}
+:root[data-theme="dark"]{--ok:#4ade80;--warn:#fbbf24}
+.seg{display:flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.seg button{flex:1;padding:10px 4px;border:0;background:var(--card);color:var(--tx);font:inherit;font-size:.92rem;cursor:pointer}
+.seg button.on{background:var(--ac);color:#111;font-weight:600}
+.vl{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
+.vf select,.vf input{width:100%}
+.dev{display:grid;grid-template-columns:1.6rem 1fr 1fr 2.4rem;gap:6px;align-items:end;margin-top:8px}
+.dev label{font-size:.75rem;color:var(--mut)}.dev input{width:100%;margin-top:2px;padding:10px}
+.dev .x{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;height:42px;font-size:1.1rem;cursor:pointer}
+.dn{font-weight:700;padding-bottom:12px}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.add{flex:1;padding:12px;border:1px dashed var(--ac);background:none;color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.85rem;font-weight:600;border:1px solid currentColor}
+.vok{color:var(--ok)}.vwarn{color:var(--warn)}.vbad{color:var(--bad)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:.85rem;color:var(--mut)}
+.stats b{display:block;color:var(--tx);font-size:1.05rem}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500}
+.bsvg{display:block;width:100%;height:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.bt{font-size:11px;fill:var(--tx)}.bsm{font-size:10px;fill:var(--mut)}.ba{fill:var(--ac);font-weight:700}.bw{fill:#111;font-weight:700;font-size:10px}
+.bp{fill:none;stroke:var(--ac);stroke-width:9;stroke-linejoin:round;stroke-linecap:butt}
+.bk{stroke:var(--tx);stroke-width:1.2}.bm{font-weight:700;font-size:12px}
+.bl{stroke:var(--mut);stroke-width:1;fill:none}.bd{fill:var(--ac);stroke:var(--card);stroke-width:2}
+.bo{fill:var(--bd);stroke:var(--mut);stroke-width:1.5}.bwall{fill:var(--bg)}
+.bmk{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.bmk:last-child{border:0}.bmk small{display:block;font-size:.75rem;color:var(--mut)}.bmk b{font-size:1.35rem}
+.lk{flex:0 0 52px;border:1px solid var(--bd);background:var(--card);border-radius:8px;font-size:1.2rem;cursor:pointer}.lk.on{border-color:var(--ac);border-width:2px;background:var(--bg)}
+.pfv{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
+.pfrow{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px}
+.pfrow svg{flex:0 0 150px;width:150px;height:150px}
+.pfs{flex:1;min-width:0}.pc{font-size:2rem;font-weight:700;line-height:1.1}
+.pbar{height:8px;border-radius:6px;background:var(--bd);overflow:hidden;margin:8px 0 6px}.pbar i{display:block;height:100%}
+.pin{fill:#d5dae1}.w-i{fill:#fff;stroke:#6b7685;stroke-width:1}.w-b{fill:#3fa34d;stroke:#1f6b2b;stroke-width:1}.w-d{fill:#2f7de1;stroke:#1a4f9c;stroke-width:1}.w-c{fill:#8b929c;stroke:#565d68;stroke-width:1}.w-ci{fill:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pin{fill:#2c333b}}
+:root[data-theme="dark"] .pin{fill:#2c333b}
+.pfcnt{display:flex;align-items:center;gap:10px;margin-top:14px}
+.pfb{flex:0 0 68px;height:58px;font-size:1.8rem;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;touch-action:manipulation;cursor:pointer}
+.pfb:disabled{opacity:.4}.pfb[data-pf="add"]{background:var(--ac);color:#111;border-color:var(--ac)}
+.pfc{flex:1;text-align:center;min-width:0}.pfc b{display:block;font-size:1.6rem}.pfc span{font-size:.8rem;color:var(--mut)}
+.pfl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.pfl .lbl{flex:1;font-size:.9rem;min-width:0}.pfl b{min-width:1.6rem;text-align:center}
+.pfl button{width:36px;height:36px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;touch-action:manipulation;cursor:pointer}
+.sw{flex:0 0 16px;height:16px;border-radius:50%;border:1px solid #6b7685}.sw-i{background:#fff}.sw-b{background:#3fa34d}.sw-d{background:#2f7de1}.sw-c{background:#8b929c}
+.pfx{border:1px solid var(--ac);background:none;color:var(--tx);border-radius:8px;padding:2px 8px;font:inherit;font-size:.85rem;touch-action:manipulation;cursor:pointer}
+.vl.need::after{content:" (needed)";color:var(--warn)}
+.chips{display:grid;gap:6px}
+.chips button{padding:10px 2px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;font-size:.92rem;cursor:pointer}
+.chips button.on{background:var(--ac);color:#111;border-color:var(--ac);font-weight:600}
+.fh{font-size:.78rem;color:var(--mut);margin:4px 0 0}
+.vf .seg button{min-height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two select,.two input{min-width:0;width:100%}
+.stp{display:grid;grid-template-columns:1fr 44px 64px 44px;gap:6px;align-items:center;margin-top:6px}
+.stp span{font-size:.9rem}.stp span small{display:block;color:var(--mut);font-size:.72rem}
+.stp button{height:44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font-size:1.3rem;cursor:pointer;touch-action:manipulation}
+.stp input{width:100%;text-align:center;padding:10px 2px}
+.lg{display:flex;align-items:center;gap:8px;font-size:.85rem;padding:3px 0}.lg i{flex:0 0 14px;height:14px;border-radius:3px}
+tr.hit td{font-weight:700;background:var(--bg)}
+.bu-soil{fill:var(--bd);opacity:.35}.bu-grade{stroke:var(--tx);stroke-width:1.2}
+.bu-env{fill:var(--mut);opacity:.3;stroke:var(--mut);stroke-width:1}
+.bu-duct{fill:var(--mut);opacity:.55;stroke:var(--mut)}
+.bu-cab{fill:var(--ac);stroke:#111;stroke-width:1}.bu-t{font-size:8px;font-weight:700;fill:#111}
+.bu-sm{font-size:10px;fill:var(--tx);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}.bu-dim{stroke:var(--tx);stroke-width:1.2}
+.bu-req{stroke:var(--mut);stroke-width:1.5;stroke-dasharray:6 4}.bu-req.ok{stroke:var(--ok)}.bu-req.bad{stroke:var(--bad)}
+.bu-mp{fill:#a16207}
+.frb{display:flex;gap:4px;margin:6px 0 0}.frb button{flex:1;padding:9px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;font-size:.85rem;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><button id="bk">← Back</button><div class="crumb" id="cr"></div><button id="rs">Restart</button></div>
+<div id="v"></div>
+</main>
+<script>
+var CU=[["14",20],["12",25],["10",35],["8",50],["6",65],["4",85],["3",100],["2",115],["1",130],["1/0",150],["2/0",175],["3/0",200],["4/0",230],["250 kcmil",255],["300 kcmil",285],["350 kcmil",310],["400 kcmil",335],["500 kcmil",380]];
+var AL=[["12",20],["10",30],["8",40],["6",50],["4",65],["3",75],["2",90],["1",100],["1/0",120],["2/0",135],["3/0",155],["4/0",180],["250 kcmil",205],["300 kcmil",230],["350 kcmil",250],["400 kcmil",270],["500 kcmil",310]];
+var STD=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800];
+var PAN=[60,100,125,200,400];
+function pnl(a){for(var k=0;k<PAN.length;k++)if(PAN[k]>=a-1e-9)return PAN[k];return null}
+var i=0,S={};
+var $=function(x){return document.getElementById(x)};
+function f(x,p){return x.toFixed(p)}
+function steps(){var a=steps0();return ["v","pf","bd","bx","bn","bu"].indexOf(S.cat)>=0?["cat"].concat(a.slice(1)):["cat"].concat(a)}
+function steps0(){if(S.type==="bd")return["type","bdm"];if(S.type==="pf")return["type","pfm"];if(S.type==="v")return["type","vf"];if(S.type==="bx")return["type","bxm"];if(S.type==="bn")return["type","bnm"];if(S.type==="bu")return["type","bum"];return["type","form"]}
+function opt(k,v,l,sub,dis){return '<button class="opt'+(S[k]===String(v)?' sel':'')+'" data-k="'+k+'" data-v="'+v+'"'+(dis?' disabled':'')+'>'+l+(sub?'<small>'+sub+'</small>':'')+'</button>'}
+var LB={type:function(){return S.type==="bx"?"Box fill":S.type==="bn"?"Bonding conductor":S.type==="bu"?"Burial depth":S.type==="bd"?"Pipe bending":S.type==="pf"?"Pipe fill":S.type==="v"?"Voltage drop":S.type==="t"?"Transformers":S.type==="s"?"Services":S.type==="p"?"Panels":S.type==="m"?"Motors":S.type==="l"?"Lights":S.type==="w"?"Welders":"Heat"},cat:function(){return {b:"Wire & Breaker",s:"Service",v:"Voltage drop",pf:"Pipe fill",bd:"Pipe bending",bx:"Box fill",bn:"Bonding conductor",bu:"Burial depth"}[S.cat]}};
+function render(){
+  var st=steps(),s=st[i],h="",k;
+  $("cr").textContent=st.slice(0,i).map(function(x){return LB[x]()}).join(" › ");
+  if(s==="cat")h='<h1>What do you need?</h1><div class="grid">'+opt("cat","b","Wire & Breaker","heat, lights, motors, welders, panels and general loads")+opt("cat","s","Service","dwelling service calculation, transformers")+opt("cat","v","Voltage drop","single load, branch circuit, emergency lighting")+opt("cat","pf","Pipe fill","conduit fill with a live picture")+opt("cat","bd","Pipe bending","offsets, saddles, hooks, stub-ups")+opt("cat","bx","Box fill","conductors in a box, live picture")+opt("cat","bn","Bonding conductor","size from Table 16")+opt("cat","bu","Burial depth","minimum cover with a trench picture (Table 53)")+'</div>';
+  if(s==="type"&&S.cat==="s")h='<h1>What are you sizing?</h1><div class="grid">'+opt("type","s","Dwelling service","load calculation and panel size")+opt("type","t","Transformers","dry-type, step-down, control, 750 V or less")+'</div>';
+  if(s==="type"&&S.cat!=="s")h='<h1>What type of load?</h1><div class="grid">'+opt("type","heat","Heat","baseboards, unit heaters, heating cable, radiant panels, trace heating")+opt("type","l","Lights","luminaires, LED, fluorescent, HID, outlet counts")+opt("type","m","Motors","pumps, fans, compressors, A/C")+opt("type","w","Welders","arc, inverter, resistance, cord-connected")+opt("type","p","Panels / general loads","feeders, sub-panels, any other load")+'</div>';
+  if(s==="pfm"){if(!S.pf)S.pf=pfDef();h=pfPage()}
+  if(s==="bdm"){if(!S.bd)S.bd=bdDef();h=bdPage()}
+  if(s==="bxm"){if(!S.bx)S.bx=bxDef();h=bxPage()}
+  if(s==="bnm"){if(!S.bn)S.bn=bnDef();h=bnPage()}
+  if(s==="bum"){if(!S.bu)S.bu=buDef();h=buPage()}
+  if(s==="vf"){if(!S.vm)S.vm="s";if(!S.vd||S.vd.mode!==S.vm)S.vd=vdDef(S.vm);h=vdForm()}
+  if(s==="form"){formInit(S.type);h=S.type==="s"?dsvForm():formPage()}
+  $("v").innerHTML=h;
+  if(s==="vf")$("vdr").innerHTML=vdResult();
+  if(s==="form")$("fres").innerHTML=formResult();
+  if(s==="bxm")bxUpd();
+  if(s==="bnm")bnUpd();
+  if(s==="bum")buUpd();
+}
+function sz(T,n){for(var k=0;k<T.length;k++)if(T[k][1]>=n-1e-9)return T[k];return null}
+function nm(w,m){return /kcmil/.test(w[0])?w[0]+" "+m:"#"+w[0]+" AWG "+m}
+function card(l,b,w,c){return '<div class="card'+(c?' warn':'')+'"><div class="lab">'+l+'</div>'+(b?'<div class="big">'+b+'</div>':'')+'<div class="why">'+w+'</div></div>'}
+function result(){
+  var V=+S.volt,P=S.phase==="3"?Math.sqrt(3):1,I=S.unit==="A"?+S.val:(+S.val*(S.wu==="kW"?1000:1))/(V*P);
+  var fac=S.brk==="100"?1:1.25,min=I*fac,br=null,k,T=S.mat==="AL"?AL:CU,m=S.mat==="AL"?"Al":"Cu",g=S.grp==="m",o="<h1>Result</h1>";
+  for(k=0;k<STD.length;k++)if(STD[k]>=min-1e-9){br=STD[k];break}
+  if(br===null)return o+card("Too large","","This prototype stops at an 800 A breaker. Check the Code directly.");
+  var need=Math.max(I,0.8*br),w=sz(T,need);
+  o+=card("Breaker",br+" A",f(fac*100,0)+"% × "+f(I,1)+" A = "+f(min,1)+" A, next standard size");
+  o+=card((S.mat==="AL"?"Aluminum":"Copper")+" wire · 75 °C column",w?nm(w,m):"Parallel / see Code",w?'Rated '+w[1]+' A. Needs at least '+f(need,1)+' A: not less than the load ('+f(I,1)+' A) and not less than 80% of the breaker ('+f(0.8*br,1)+' A)':'Beyond 500 kcmil');
+  if(g){
+    var lim=S.dw==="y"?30:(S.bal==="y"?1e9:60);
+    if(br>lim)o+=card("Grouping limit exceeded","","A "+br+" A breaker is over the "+lim+" A maximum for grouped heaters here (62-114(2), (3)). Split the load across more circuits.",1);
+    else o+=card("Grouped heaters","","Limit for this case: "+(lim>=1e9?"none (balanced three-phase, 62-114(3)b)":lim+" A breaker")+". Any single heater over 30 A needs its own circuit (62-114(1)).");
+    var t1=sz(T,br/3),t2=sz(T,br);
+    o+=card("Non-heating leads and taps",t1?nm(t1,m):"","Rated "+(t1?t1[1]:"?")+" A, at least one-third of the breaker ("+f(br/3,1)+" A), and no longer than 7.5 m (62-114(4))."+(t2?" No length limit if at least "+nm(t2,m)+" (rated "+t2[1]+" A, not less than the breaker) and the right type per Table 19 (62-114(5)).":""));
+  }else if(I>30)o+=card("Single heater over 30 A","","This heater must be on a branch circuit that supplies nothing else (62-114(1)).");
+  if(S.brk==="100")o+=card("100% rated breaker","","Also check 8-104(5): the continuous load can't exceed 85% of the ampacity of single conductors (for example, single RW90 in conduit). Confirm the marking on the breaker.");
+  o+=card("Code references","","Rule 62-114 and 8-104 (heating circuits, continuous load) · "+(S.mat==="AL"?"Table 4 (aluminum":"Table 2 (copper")+" ampacity) · Rule 4-006 (temperature limits)");
+  o+=card("Assumption","","Sized from the 75 °C column. This assumes the equipment and the breaker are both rated for 75 °C terminations"+(S.mat==="AL"?" and are suitable for aluminum":"")+". Check the equipment marking. If it is rated for 60 °C or isn’t marked, Rule 4-006 requires the 60 °C column instead.");
+  return o+'<small class="n">Prototype only. Rule 62-114, Table 2, Table 4 and Table 13 checked against the 2024 CEC; verify before relying on it. Does not apply ambient or bundling derating, or voltage drop.</small>';
+}
+var CAP={CU:{'14':15,'12':20,'10':30},AL:{'12':15,'10':25}};
+function lw(T,mat,br,need){for(var k=0;k<T.length;k++){var c=CAP[mat][T[k][0]];if(T[k][1]>=need-1e-9&&(c===undefined||c>=br))return T[k]}return null}
+function nxt(x){for(var k=0;k<STD.length;k++)if(STD[k]>=x-1e-9)return STD[k];return null}
+function dwelling(){
+  var Q=S.q,T=S.mat==='AL'?AL:CU,m=S.mat==='AL'?'Al':'Cu',o='<h1>Result</h1>',n=function(x){return +Q[x]||0},fa=Q.au==='f',A=n('area')/(fa?10.7639:1),L=[],a=0;
+  var ad=function(l,v){if(v>0){L.push(l+': '+f(v,0)+' W');a+=v}};
+  ad('Basic load, '+(fa?f(n('area'),0)+' ft² (':'')+f(A,0)+' m²'+(fa?')':''),5000+(A>90?Math.ceil((A-90)/90-1e-9)*1000:0));
+  var rg=n('rng');ad('Electric range',rg>0?6000+0.4*Math.max(0,rg-12000):0);
+  var ht=n('ht'),hl=Math.min(ht,10000)+0.75*Math.max(0,ht-10000)+n('fu'),ac=n('ac');
+  if(Q.il==='y')ad('Heating or A/C, the greater (interlocked)',Math.max(hl,ac));else{ad('Space heating',hl);ad('Air conditioning',ac)}
+  ad('Water heaters (tankless, pool, spa)',n('wh'));ad('EV charger',n('ev'));
+  var ot=(Q.ot||'').split(/[,\s]+/).map(Number).filter(function(x){return x>1500}),os=ot.reduce(function(s,x){return s+x},0);
+  ad('Other loads over 1500 W',os>0?(rg>0?0.25*os:Math.min(os,6000)+0.25*Math.max(0,os-6000)):0);
+  var b=Q.big==='n'?14400:24000,calc=Math.max(a,b),amps=calc/240;S.calcA=amps;
+  o+=card('Calculated load',f(calc,0)+' W','About '+f(amps,0)+' A at 240 V. '+(b>a?'The minimum load of '+f(b,0)+' W governs (8-200(1)(b)); the itemized total is '+f(a,0)+' W.':'This is more than the minimum of '+f(b,0)+' W (8-200(1)(b)).')+' The total isn’t treated as a continuous load (8-200(3)).');
+  var pn=pnl(amps);o+=card('Recommended panel',pn?pn+' A':'Over 400 A',pn?'Smallest standard panel size at or above the calculated '+f(amps,1)+' A. Sizes considered: 60, 100, 125, 200 and 400 A.':'The calculated load is over 400 A. Size this one by hand.');
+  o+=card('Itemized load','',L.join('<br>')+'<br>Itemized total: '+f(a,0)+' W');
+  if(n('ev')>0)o+=card('EV charger','','Counted at 100%. Rule 8-106(11) lets you leave it out if an energy management system controls it as described in Rule 8-500.');
+  o+=card('Spare spaces','','A panelboard in a single dwelling needs at least four spare spaces, with provision for a two-pole device (8-108(1)).');
+  o+=card('Code references','','Rule 8-200 (single dwellings) · Rule 8-110 (living area) · Rule 8-106(3) (heating and A/C) · Rule 62-118 (heating demand)');
+  return o+'<button class="go" id="topanel">Size the panel and wire →</button><small class="n">Prototype only. Rules 8-106, 8-108, 8-110, 8-200 and 62-118 checked against the 2024 CEC; verify before relying on it. Single dwellings with one range only. Row housing, apartments and other occupancies (8-202 to 8-210) are not included yet. Breaker and wire sizing happens in Panels / general loads.</small>';
+}
+function general(){
+  var T=S.mat==='AL'?AL:CU,m=S.mat==='AL'?'Al':'Cu',o='<h1>Result</h1>',V=+S.volt,P=S.phase==='3'?Math.sqrt(3):1;
+  var I=S.unit==='A'?+S.val:(+S.val*(S.wu==='kW'?1000:1))/(V*P),cont=S.cont==='y',r80=S.brk!=='100';
+  var min=cont&&r80?I*1.25:I,br=nxt(min);
+  if(br===null)return o+card('Too large','','This prototype stops at an 800 A breaker. Check the Code directly.');
+  var fac=!cont?1:S.wm==='s'?(r80?0.7:0.85):(r80?0.8:1),need=Math.max(br,I/fac),w=lw(T,S.mat,br,need);
+  o+=card('Breaker',br+' A',cont?(r80?'125%':'100%')+' × '+f(I,1)+' A = '+f(min,1)+' A, next standard size':'Load of '+f(I,1)+' A, next standard size');
+  if(S.fromSvc){var pg=pnl(I);o+=card('Recommended panel',pg?pg+' A':'Over 400 A','Smallest standard panel size at or above the calculated load.')}
+  o+=card((S.mat==='AL'?'Aluminum':'Copper')+' wire · 75 °C column',w?nm(w,m):'See Code',w?'Rated '+w[1]+' A. Needs at least '+f(need,1)+' A: not less than the breaker ('+br+' A)'+(cont?', and the continuous load can’t exceed '+f(fac*100,0)+'% of the ampacity (8-104).':'.')+' The breaker also can’t exceed the limit for the wire size (14-104(2)).':'Beyond 500 kcmil');
+  o+=card('Code references','','Rule 8-104 (circuit loading) · Rule 14-104(2) (wire vs breaker) · '+(S.mat==='AL'?'Table 4':'Table 2')+' · Rule 4-006');
+  o+=card('Assumption','','Sized from the 75 °C column. This assumes the equipment and the breaker are both rated for 75 °C terminations'+(S.mat==='AL'?' and are suitable for aluminum':'')+'. Check the equipment marking. If it is rated for 60 °C or isn’t marked, Rule 4-006 requires the 60 °C column instead.');
+  return o+'<small class="n">Prototype only. Rules 8-104 and 14-104 checked against the 2024 CEC; verify before relying on it. Loads with their own Section (heating, motors, welders, lighting) should use their own category. Voltage drop is not checked.</small>';
+}
+function transformers(){
+  var T=S.mat==='AL'?AL:CU,m=S.mat==='AL'?'Al':'Cu',o='<h1>Result</h1>',P=S.phase==='3'?Math.sqrt(3):1,kva=+S.val;
+  var Ip=kva*1000/(+S.volt*P),Is=kva*1000/(+S.sv*P),dry=S.tt==='d',two=S.prot==='s',lim=function(x){return x==null?'smaller than any standard size here (check Table 13)':x+' A'};
+  var pp=dry?125:Ip>=9?150:Ip>=2?167:300,pL=Ip*pp/100,pb=(dry||Ip>=9)?nxt(pL):dn(pL);
+  var sL=dry?1.25*Is:Is>=9?1.25*Is:1.67*Is,sb=(dry||Is<9)?dn(sL):nxt(sL),fd=dn(3*Ip);
+  o+=card('Rated currents','Primary '+f(Ip,1)+' A','Secondary '+f(Is,1)+' A ('+f(kva,1)+' kVA \u00f7 voltage'+(S.phase==='3'?' \u00f7 \u221a3':'')+').');
+  if(!two){
+    o+=card('Primary breaker or fuse (max)',lim(pb),pp+'% \u00d7 '+f(Ip,1)+' A = '+f(pL,1)+' A'+((dry||Ip>=9)?', next higher standard size permitted':', rounded down to a standard size')+' ('+(dry?'26-254(1), (3)':'26-252(1), (2)')+').'+(dry?' This device is considered to protect secondary conductors rated at 125% or more of the secondary current.':''));
+  }else{
+    o+=card('Secondary breaker or fuse (max)',lim(sb),'125%'+(!dry&&Is<9?' (167% under 9 A)':'')+' \u00d7 '+f(Is,1)+' A = '+f(sL,1)+' A'+((!dry&&Is>=9)?', next higher standard size permitted':', rounded down')+' ('+(dry?'26-254(2)':'26-252(4), (5)')+').');
+    o+=card('Primary feeder device (max)',lim(fd),'300% \u00d7 '+f(Ip,1)+' A = '+f(3*Ip,1)+' A, rounded down. No separate primary device is needed if the feeder device meets this ('+(dry?'26-254(2)':'26-252(4)')+').');
+  }
+  var np=1.25*Ip,ns=1.25*Is,pd=two?null:pb,sd=two?sb:null;
+  if(pd&&pd>np)np=Math.max(np,pd);
+  if(sd&&sd>ns)ns=Math.max(ns,sd);
+  var wp=lw(T,S.mat,pd||nxt(np),np),ws=lw(T,S.mat,sd||nxt(ns),ns),wl=(S.mat==='AL'?'Aluminum':'Copper')+' \u00b7 75 \u00b0C column';
+  o+=card('Primary conductors \u00b7 '+wl,wp?nm(wp,m):'See Code',(wp?'Rated '+wp[1]+' A. ':'')+'Needs at least '+f(np,1)+' A: 125% of the rated primary current (26-256(1))'+(pd&&pd>1.25*Ip?', and not less than the primary device, since it is over 125% (26-256(4), 14-104)':'')+'.'+(two?' The conductors must also be protected by the feeder device supplying them (14-100, 14-104).':''));
+  o+=card('Secondary conductors \u00b7 '+wl,ws?nm(ws,m):'See Code',(ws?'Rated '+ws[1]+' A. ':'')+'Needs at least '+f(ns,1)+' A: 125% of the rated secondary current (26-256(2))'+(sd&&sd>1.25*Is?', and not less than the secondary device, since it is over 125% (26-256(4), 14-104)':'')+'.');
+  o+=card('Disconnect','','A disconnecting means is required in the primary circuit of each power and distribution transformer (26-248).');
+  o+=card('Continuous load','','The continuous secondary load can\u2019t exceed the Rule 8-104(5) or (6) limits when using these sizes (26-258).');
+  o+=card('Code references','','Rules 26-248 to 26-258 \u00b7 Rule 14-104 \u00b7 '+(S.mat==='AL'?'Table 4':'Table 2')+' \u00b7 Rule 4-006');
+  o+=card('Assumption','','Sized from the 75 \u00b0C column. This assumes the equipment and the breaker are both rated for 75 \u00b0C terminations'+(S.mat==='AL'?' and are suitable for aluminum':'')+'. Check the equipment marking (Rule 4-006).');
+  return o+'<small class="n">Prototype only. Rules 26-248 to 26-258 checked against the 2024 CEC; verify before relying on it. Single transformers only: groups in parallel (26-256(1)b), multi-rating transformers, thermal overload protection (26-252(6)), over 750 V and auto-transformers are not included.</small>';
+}
+function pr(s){return s.split(';').map(function(r){var p=r.split(':');return [p[0]].concat(p[1].split(',').map(function(x){return x===''?null:+x}))})}
+var H3=pr('1/2:2.5,2.4,2.2,1,0.9;3/4:3.7,3.5,3.2,1.4,1.3;1:4.8,4.6,4.2,1.8,1.7;1-1/2:6.9,6.6,6,2.6,2.4;2:7.8,7.5,6.8,3.4,2.7;3:11,10.6,9.6,4.8,3.9;5:17.5,16.7,15.2,7.6,6.1;7-1/2:25.3,24.2,22,11,9;10:32.2,30.8,28,14,11;15:48.3,46.2,42,21,17;20:62.1,59.4,54,27,22;25:78.2,74.8,68,34,27;30:92,88,80,40,32;40:120,114,104,52,41;50:150,143,130,65,52;60:177,169,154,77,62;75:221,211,192,96,77;100:285,273,248,124,99;125:359,343,312,156,125;150:414,396,360,180,144;200:552,528,480,240,192;250:,,604,302,242;300:,,722,361,289;350:,,828,414,336;400:,,954,477,382;450:,,1030,515,412;500:,,1180,590,472'),
+H1=pr('1/6:4.4,2.2;1/4:5.8,2.9;1/3:7.2,3.6;1/2:9.8,4.9;3/4:13.8,6.9;1:16,8;1-1/2:20,10;2:24,12;3:34,17;5:56,28;7-1/2:80,40;10:100,50'),
+T27={s:{'5':110,'15':120,'30':150,c:0},i:{'5':85,'15':85,'30':90,c:140},p:{'5':85,'15':90,'30':95,c:140},v:{'5':110,'15':120,'30':150,c:200}};
+function dn(x){var r=null;for(var k=0;k<STD.length;k++)if(STD[k]<=x+1e-9)r=STD[k];return r}
+function motors(){
+  var T=S.mat==='AL'?AL:CU,m=S.mat==='AL'?'Al':'Cu',o='<h1>Result</h1>',w,j;
+  var wl=(S.mat==='AL'?'Aluminum':'Copper')+' wire · 75 °C column',tb=S.mat==='AL'?'Table 4':'Table 2';
+  var asm=card('Assumption','','Sized on 75 °C ampacity (28-104). The supply conductor insulation must meet the temperature in Table 37 for the motor’s insulation class and enclosure. Check the motor nameplate.');
+  var foot='<small class="n">Prototype only. Rules 28-104 to 28-714 and Tables 27, 29, 37, 44 and 45 checked against the 2024 CEC; verify before relying on it. One motor per circuit: groups of motors, feeders and part-winding motors are not included yet.</small>';
+  if(S.kind==='c'){
+    var R=+S.rlc,L=+S.lrc,nd=1.25*R;w=sz(T,nd);
+    var b1=Math.max(15,dn(0.5*L)||0),b2=Math.max(15,dn(0.65*L)||0);
+    o+=card(wl,w?nm(w,m):'See Code',(w?'Rated '+w[1]+' A. ':'')+'Needs at least 125% × '+f(R,1)+' A = '+f(nd,1)+' A (28-706, 28-106).');
+    o+=card('Maximum breaker',b1+' A','50% of the locked rotor current ('+f(L,0)+' A) is '+f(0.5*L,1)+' A, rounded down to a standard size. If it won’t start, up to 65% is allowed: '+b2+' A (28-708). A 15 A device is always acceptable.');
+    o+=card('Overload protection','Up to '+f(1.4*R,1)+' A','Overload relays: at most 140% of the rated load current. Fuses or other overload devices: at most 125%, or '+f(1.25*R,1)+' A (28-710).');
+    o+=card('Disconnect and control','At least '+f(1.15*R,1)+' A','Disconnect: continuous rating at least 115% of the rated load current, and an interrupting or locked rotor rating of at least '+f(L,0)+' A (28-714). Control equipment: locked rotor rating at least '+f(L,0)+' A and full load rating at least '+f(R,1)+' A (28-712).');
+    return o+card('Code references','','Rules 28-702 to 28-714 · Rule 28-106 · '+tb)+asm+foot;
+  }
+  var F,src;
+  if(S.how==='n'){F=+S.val;src='nameplate'}
+  else{var r=(S.phase==='3'?H3:H1)[+S.hp-1],v=+S.volt;
+    if(S.phase==='3')F=r[{200:1,208:2,230:3,460:4,575:5}[v]];else F=v===115?r[1]:v===230?r[2]:r[2]*1.1;
+    if(F==null)return o+card('Not in the table','','That horsepower and voltage combination isn’t listed. Use the motor nameplate current.');
+    src='Table '+(S.phase==='3'?'44':'45')}
+  var pct,pt;
+  if(S.dty==='c'){pct=1.25;pt='125% for continuous duty (28-106(1))'}
+  else{var q=T27[S.cls][S.per];if(!q)return o+card('Not covered','','Table 27 has no continuous-rating value for short-time duty. Check the Code.');pct=q/100;pt=q+'% from Table 27 (28-106(2))'}
+  var need=F*pct;w=sz(T,need);
+  o+=card(wl,w?nm(w,m):'See Code',(w?'Rated '+w[1]+' A. ':'')+'Full load current '+f(F,1)+' A ('+src+'). Needs at least '+f(need,1)+' A: '+pt+'.');
+  var pB=250,pT=175,pN=300;
+  if(S.phase==='3'){if(S.start==='a'){pB=200;pN=F<=30?250:200}else if(S.start==='w'){pB=150;pT=150;pN=150}}
+  var bx=Math.max(15,dn(F*pB/100)||0),su=0;
+  for(j=0;j<STD.length;j++)if(STD[j]<=100?STD[j]<=4*F+1e-9:STD[j]<=3*F+1e-9)su=STD[j];
+  su=Math.max(su,bx);
+  o+=card('Maximum branch breaker',bx+' A',pB+'% × '+f(F,1)+' A = '+f(F*pB/100,1)+' A, rounded down to a standard size (Table 29). A 15 A breaker is permitted even if it is over the limit (28-200(3)). If the motor won’t start, up to '+su+' A (400% up to 100 A, 300% above, 28-200(4)). Fuses: time-delay up to '+pT+'% ('+f(F*pT/100,1)+' A), non-time-delay up to '+pN+'% ('+f(F*pN/100,1)+' A), each rounded down to a standard size.');
+  var po=S.sf==='h'?125:115;
+  o+=card('Overload protection','Up to '+f(F*po/100,1)+' A',po+'% of the full load current, for a service factor '+(S.sf==='h'?'of 1.15 or more':'under 1.15 or not marked')+' (28-306).');
+  o+=card('Disconnect','At least '+f(F*1.15,1)+' A','A breaker or moulded case switch rated at least 115% of the full load current, or a motor-circuit switch with a horsepower rating at least that of the motor (28-602(1)).');
+  if(S.how==='t')o+=card('Table values are a guide','','Tables 44 and 45 are guides only. Use the nameplate current where you can, especially for protection (Appendix B).'+(S.phase==='1'&&+S.volt===208?' The 208 V value is the 230 V value plus 10% (Table 45 note 1).':''));
+  o+=card('Code references','','Rules 28-104 and 28-106 (conductors) · Rule 28-200 and Table 29 (breaker) · Rule 28-306 (overload) · Rule 28-602 (disconnect) · '+tb);
+  return o+asm+foot;
+}
+var T42A={'100':1,'90':.95,'80':.89,'70':.84,'60':.78,'50':.71,'40':.63,'30':.55,'20':.45,'1h':.75},T42B={'100':1,'90':.96,'80':.91,'70':.86,'60':.81,'50':.75,'40':.69,'30':.62,'20':.55,'1h':.8},T42C={'50':.71,'40':.63,'30':.55,'25':.5,'20':.45,'15':.39,'10':.32,'7.5':.27,'5':.22};
+function welders(){
+  var T=S.mat==='AL'?AL:CU,m=S.mat==='AL'?'Al':'Cu',k=S.kind,o='<h1>Result</h1>',j;
+  var Ip=S.how==='k'?(+S.val*1000)/(+S.volt):+S.val,fac,src,base=Ip,dt=S.duty==='1h'?'1 h rating':S.duty+'% duty';
+  if(k==='a'){fac=T42A[S.duty];src='Table 42A, '+dt+', factor '+fac+' (42-006)'}
+  else if(k==='g'){fac=T42B[S.duty];src='Table 42B, '+dt+', factor '+fac+' (42-012)'}
+  else if(S.ro==='a'){fac=0.7;src='70% for seam or automatic welders (42-014 a)'}
+  else if(S.ro==='m'){fac=0.5;src='50% for manual welders (42-014 b)'}
+  else{fac=T42C[S.duty];base=+S.act;src='actual primary current × Table 42C, '+dt+', factor '+fac+' (42-014 c)'}
+  var need=base*fac,w=sz(T,need);
+  o+=card((S.mat==='AL'?'Aluminum':'Copper')+' supply wire · 75 °C column',w?nm(w,m):'See Code',(w?'Rated '+w[1]+' A. ':'')+'Rated primary current is '+f(Ip,1)+' A'+(S.how==='k'?' (kVA × 1000 ÷ volts)':'')+'. Needs at least '+f(need,1)+' A: '+src+'.');
+  if(w&&k!=='g'){
+    var mu=k==='r'?3:2,rl=k==='r'?'42-016':'42-008',s1=STD[0];
+    for(j=0;j<STD.length;j++)if(STD[j]<=mu*Ip+1e-9)s1=STD[j];
+    var s2=nxt(mu*w[1])||s1;
+    o+=card('Maximum breaker',Math.min(s1,s2)+' A',(mu*100)+'% of the welder’s rated primary current allows '+s1+' A. '+(mu*100)+'% of the conductor ampacity ('+w[1]+' A) allows '+s2+' A, using the next higher standard size ('+rl+'(2)). The lower figure governs when one breaker does both jobs. If it opens too often, '+rl+'(2) allows the next size up.');
+  }
+  if(k==='g')o+=card('Overcurrent protection','','Motor-generator welders also follow Sections 4 and 28 (42-012(1)). Breaker sizing isn’t included here yet.');
+  if(S.conn==='c'&&w){
+    o+=card('Receptacle and plug','At least '+f(Ip,1)+' A','Cord-connected welders may use a receptacle and plug rated less than the breaker, but not less than the rated primary current of the welder (42-004(1)). Use the next available receptacle rating.');
+    o+=card('Receptacle label','','Required by 42-004(2): WELDER USE ONLY · '+nm(w,m)+' · [insulation designation] [temperature] °C · __ A breaker, '+(S.brk==='100'?'100%':'80%')+' rated.');
+  }
+  o+=card('Code references','','Rules 42-004 to 42-016 · '+(k==='a'?'Table 42A':k==='g'?'Table 42B':'Table 42C')+' · '+(S.mat==='AL'?'Table 4':'Table 2')+' · Rule 4-006');
+  o+=card('Assumption','','Sized from the 75 °C column. This assumes the equipment and the breaker are both rated for 75 °C terminations'+(S.mat==='AL'?' and are suitable for aluminum':'')+'. Check the equipment marking. If it is rated for 60 °C or isn’t marked, Rule 4-006 requires the 60 °C column instead.');
+  return o+'<small class="n">Prototype only. Rules 42-004 to 42-016 and Tables 42A to 42C checked against the 2024 CEC; verify before relying on it. One welder per circuit: group demand factors (42-006(2), 42-012(3), 42-014 d) are not included yet.</small>';
+}
+function lights(){
+  var mat=S.mat,T=mat==='AL'?AL:CU,m=mat==='AL'?'Al':'Cu',d=S.dw==='y',r80=S.brk!=='100',o='<h1>Result</h1>',br,w;
+  var mx=d?15:(S.sp==='y'?40:(+S.volt>347?15:20));
+  if(S.unit==='O'){
+    var n=+S.val;
+    (d?[15]:[15,20]).forEach(function(r){var per=r===15?(r80?12:15):(r80?16:20),c=Math.ceil(n/per-1e-9),wr=lw(T,mat,r,r);o+=card(r+' A circuits',c+(c===1?' circuit':' circuits'),'Up to '+per+' outlets per circuit on a '+r+' A '+(r80?'standard':'100% rated')+' breaker (8-304). Wire: '+(wr?nm(wr,m):'see Code')+'.')});
+    return o+card('Code references','','Rule 8-304 (outlets per circuit) · Rule 30-104 (maximum breaker for lighting) · Rule 14-104(2) (wire vs breaker)')+'<small class="n">Applies to 2-wire circuits. If the connected load is known, 8-304(3) lets you exceed these counts as long as the load stays within the breaker’s continuous rating. Use the watts or amps option for that. Prototype only; checked against the 2024 CEC, verify before relying on it.</small>';
+  }
+  var V=+S.volt,I=S.unit==='A'?+S.val:(+S.val*(S.wu==='kW'?1000:1))/V,nc=1,Ic=I,min=r80?I*1.25:I;
+  br=nxt(min);
+  if(br===null||br>mx){nc=Math.ceil(I/(mx*(r80?0.8:1))-1e-9);Ic=I/nc;min=r80?Ic*1.25:Ic;br=nxt(min);o+=card('Split the load','','The most a lighting circuit can have here is a '+mx+' A breaker (30-104). This load ('+f(I,1)+' A) needs at least '+nc+' circuits of about '+f(Ic,1)+' A each.',1)}
+  var fac=S.wm==='s'?(r80?0.7:0.85):(r80?0.8:1),need=Math.max(br,Ic/fac);w=lw(T,mat,br,need);
+  o+=card('Breaker'+(nc>1?' (per circuit)':''),br+' A',(r80?'125%':'100%')+' × '+f(Ic,1)+' A = '+f(min,1)+' A, next standard size. Maximum for lighting here: '+mx+' A (30-104).');
+  o+=card((mat==='AL'?'Aluminum':'Copper')+' wire · 75 °C column',w?nm(w,m):'See Code',w?'Rated '+w[1]+' A. Needs at least '+f(need,1)+' A: not less than the breaker ('+br+' A), and the continuous load can’t exceed '+f(fac*100,0)+'% of the ampacity (8-104). The breaker also can’t exceed the limit for the wire size (14-104(2)).':'Beyond 500 kcmil');
+  if(br===20)o+=card('Luminaire taps','#14 AWG Cu','On a 20 A circuit, #14 copper taps are permitted for a single luminaire or a continuous row. The ampacity must be at least the luminaire rating and the tap no longer than 7.5 m (30-412).');
+  o+=card('Code references','','Rule 30-104 (maximum breaker for lighting) · Rule 8-104 (continuous load) · Rule 14-104(2) · '+(mat==='AL'?'Table 4':'Table 2')+' · Rule 4-006');
+  o+=card('Assumption','','Sized from the 75 °C column. This assumes the equipment and the breaker are both rated for 75 °C terminations'+(mat==='AL'?' and are suitable for aluminum':'')+'. Check the equipment marking. If it is rated for 60 °C or isn’t marked, Rule 4-006 requires the 60 °C column instead.');
+  return o+'<small class="n">Prototype only. Rules 30-104, 30-412, 8-104, 8-304 and 14-104 checked against the 2024 CEC; verify before relying on it. Voltage drop is not checked, so check long runs separately.</small>';
+}
+/* ===== Single-page forms: Heat, Lights, Motors, Welders, Panels, Transformers, Dwelling service =====
+   Each type is a list of field objects (FS). Every field is visible at once; a field is hidden only when
+   it does not apply (for example, "balanced" only appears for grouped three-phase heaters in other buildings).
+   A required field that is empty blocks the result and says what is still needed. The result functions
+   (result, lights, motors, welders, general, transformers, dwelling) read S directly and are unchanged.
+   Field keys: k = key in S, t = seg | chips | num | sel, l = label, h = hint, n = name in "still needed",
+   o = options, u = unit select for num fields, req:false = optional. */
+var FK=['unit','val','wu','volt','phase','grp','dw','bal','brk','mat','cont','wm','sp','kind','how','hp','start','sf','dty','cls','per','rlc','lrc','duty','ro','act','conn','sv','tt','prot','q','fromSvc','calcA'];
+var FD={heat:{unit:'P',wu:'kW',grp:'o',dw:'y',bal:'n',brk:'80',mat:'CU'},l:{unit:'P',wu:'W',dw:'y',sp:'n',brk:'80',wm:'c',mat:'CU'},m:{kind:'s',how:'n',start:'d',sf:'l',dty:'c',mat:'CU'},w:{kind:'a',how:'k',conn:'h',brk:'80',mat:'CU'},p:{unit:'P',wu:'kW',cont:'y',brk:'80',wm:'c',mat:'CU'},t:{tt:'d',prot:'p',mat:'CU'},s:{}};
+var FT={heat:'Heat',l:'Lights',m:'Motors',w:'Welders',p:'Panels / general loads',t:'Transformers',s:'Dwelling load details'};
+function formInit(t,over){
+  if(S.ft===t&&!over)return;
+  FK.forEach(function(k){delete S[k]});
+  var d=FD[t]||{};Object.keys(d).forEach(function(k){S[k]=d[k]});
+  if(t==='s')S.q={};
+  if(over)Object.keys(over).forEach(function(k){S[k]=over[k]});
+  S.ft=t;
+}
+var VO=function(a){return a.map(function(v){return [String(v),v+' V']})};
+var MAT={k:'mat',t:'seg',l:'Conductor material',o:[['CU','Copper'],['AL','Aluminum']]};
+var BRK={k:'brk',t:'seg',l:'Breaker marking',o:[['80','Standard (80%)'],['100','100% rated']],h:'Standard: continuous load up to 80%. 100% rated: marked for 100% continuous.'};
+var WM={k:'wm',t:'seg',l:'Wiring method',o:[['c','Cable'],['s','Single conductors']],h:'Cable: NMD90, armoured cable, TECK. Single conductors: RW90 in conduit or EMT.'};
+var UNIT_PA=[['P','Watts / kW'],['A','Amps']];
+var PH=[['1','Single-phase'],['3','Three-phase']];
+var FS={
+heat:function(){var w=S.unit==='P';return [
+  {k:'unit',t:'seg',l:'Load given as',o:UNIT_PA},
+  {k:'val',t:'num',l:w?'Heating load':'Load current',n:'the load',h:'If several heaters share one circuit, enter their total.',u:w?{k:'wu',o:['W','kW']}:{f:'A'}},
+  {k:'volt',t:'chips',l:'Supply voltage',o:VO([120,208,240,347,600]),cols:3,req:w,n:'voltage'},
+  {k:'phase',t:'seg',l:'Phase',o:PH,req:w||(S.grp==='m'&&S.dw==='n'),n:'phase'},
+  {k:'grp',t:'seg',l:'Heaters on this circuit',o:[['o','One heater'],['m','Two or more (grouped)']]}
+ ].concat(S.grp==='m'?[{k:'dw',t:'seg',l:'Where is it installed?',o:[['y','Dwelling unit'],['n','Other building']]}]:[])
+  .concat(S.grp==='m'&&S.dw==='n'&&S.phase==='3'?[{k:'bal',t:'seg',l:'Three heaters balanced across the three phases?',o:[['y','Yes'],['n','No']]}]:[])
+  .concat([BRK,MAT])},
+l:function(){var u=S.unit,w=u==='P',o=u==='O';return [
+  {k:'unit',t:'seg',l:'Load given as',o:[['P','Watts / kW'],['A','Amps'],['O','Outlets']],h:o?'Outlets: load unknown, count only.':''},
+  {k:'val',t:'num',l:o?'Number of lighting outlets':w?'Lighting load':'Load current',n:'the load',h:o?'Count every outlet on the circuit. A duplex receptacle counts as 1.':'Enter the total connected load, including ballast and driver losses.',u:o?null:w?{k:'wu',o:['W','kW']}:{f:'A'}}
+ ].concat(o?[]:[{k:'volt',t:'chips',l:'Supply voltage',o:VO([120,208,240,347]),cols:4,n:'voltage'}])
+  .concat([{k:'dw',t:'seg',l:'Where is it installed?',o:[['y','Dwelling unit'],['n','Other building']]}])
+  .concat(!o&&S.dw==='n'?[{k:'sp',t:'seg',l:'Luminaire type',o:[['n','Standard'],['y','Special']],h:'Standard: LED, fluorescent, most fixtures. Special: mogul base, HID up to 120 V, double-ended halogen up to 240 V, integral 15 A protection.'}]:[])
+  .concat([BRK]).concat(o?[]:[WM]).concat([MAT])},
+m:function(){var ph=S.phase,t3=ph==='3',a=[{k:'kind',t:'seg',l:'What kind of motor?',o:[['s','Motor'],['c','Refrigerant compressor']],h:'Motor: pumps, fans, conveyors. Compressor: A/C, refrigeration, heat pump.'}];
+  if(S.kind==='c'){a.push({k:'rlc',t:'num',l:'Rated load current (A)',n:'rated load current',h:'From the compressor nameplate.'},{k:'lrc',t:'num',l:'Locked rotor current (A)',n:'locked rotor current',h:'From the compressor nameplate.'},MAT);return a}
+  a.push({k:'phase',t:'seg',l:'Phase',o:PH,n:'phase'},{k:'how',t:'seg',l:'Full load current from',o:[['n','Nameplate amps'],['t','Horsepower (Code table)']]});
+  if(S.how==='n')a.push({k:'val',t:'num',l:'Nameplate full load current (A)',n:'full load current'});
+  else if(ph)a.push({k:'volt',t:'chips',l:'Motor rated voltage',o:VO(t3?[208,230,460,575,200]:[115,208,230]),cols:3,n:'voltage'},{k:'hp',t:'sel',l:'Horsepower',o:(t3?H3:H1).map(function(x,q){return [String(q+1),x[0]+' hp']}),n:'horsepower'});
+  if(t3)a.push({k:'start',t:'seg',l:'Starting method',o:[['d','Direct'],['a','Auto-transformer or star-delta'],['w','Wound rotor']],h:'Direct: full voltage, resistor or reactor.'});
+  a.push({k:'sf',t:'seg',l:'Service factor',o:[['h','1.15 or more'],['l','Under 1.15 or not marked']]},{k:'dty',t:'seg',l:'Duty',o:[['c','Continuous'],['n','Not continuous']],h:'Continuous: runs for long periods. Not continuous: short-time, intermittent, periodic, varying.'});
+  if(S.dty==='n')a.push({k:'cls',t:'seg',l:'Type of service',o:[['s','Short-time'],['i','Intermittent'],['p','Periodic'],['v','Varying']],n:'type of service',h:'Short-time: valves, rolls. Intermittent: elevators, pumps, tool heads. Periodic: rolls, ore and coal handling.'},{k:'per',t:'seg',l:'Motor time rating',o:[['5','5 min'],['15','15 min'],['30','30 or 60 min'],['c','Continuous rating']],n:'motor time rating'});
+  a.push(MAT);return a},
+w:function(){var k=S.kind,a=[{k:'kind',t:'seg',l:'Welder type',o:[['a','Arc'],['g','Motor-generator'],['r','Resistance']],h:'Arc: transformer or inverter. Resistance: spot, seam, projection.'},
+  {k:'how',t:'seg',l:'Nameplate gives',o:[['k','kVA and primary voltage'],['a','Rated primary current']]},
+  {k:'val',t:'num',l:S.how==='k'?'Rated kVA':'Rated primary current (A)',n:'the nameplate value'}];
+  if(S.how==='k')a.push({k:'volt',t:'chips',l:'Primary voltage',o:VO([208,240,480,600,120,347]),cols:3,n:'primary voltage'});
+  var dl=function(r){return {k:'duty',t:'chips',l:'Duty cycle',o:(r?['50','40','30','25','20','15','10','7.5','5']:['100','90','80','70','60','50','40','30','20','1h']).map(function(x){return [x,x==='1h'?'1 h':x+'%']}),cols:r?3:5,n:'duty cycle',h:'From the nameplate.'}};
+  if(k==='r'){a.push({k:'ro',t:'seg',l:'How is it operated?',o:[['a','Seam or automatic'],['m','Manual'],['c','Known, constant']],n:'how it is operated',h:'Seam or automatic: varying current or duty. Manual: non-automatic. Known, constant: current and duty both known.'});
+    if(S.ro==='c')a.push({k:'act',t:'num',l:'Actual primary current (A)',n:'actual primary current'},dl(true))}
+  else a.push(dl(false));
+  a.push({k:'conn',t:'seg',l:'How is it connected?',o:[['h','Hardwired'],['c','Cord and plug']]});
+  if(S.conn==='c')a.push(BRK);
+  a.push(MAT);return a},
+p:function(){var w=S.unit==='P';return [
+  {k:'unit',t:'seg',l:'Load given as',o:UNIT_PA},
+  {k:'val',t:'num',l:w?'Calculated load':'Load current',n:'the load',h:'For a panel or feeder, enter its calculated load after demand factors. Watts assume a power factor of 1.',u:w?{k:'wu',o:['W','kW']}:{f:'A'}},
+  {k:'volt',t:'chips',l:'Supply voltage',o:VO([120,208,240,347,480,600]),cols:3,req:w,n:'voltage'},
+  {k:'phase',t:'seg',l:'Phase',o:PH,req:w,n:'phase'},
+  {k:'cont',t:'seg',l:'Is the load continuous?',o:[['y','Continuous'],['n','Not continuous']],h:'Continuous unless it runs no more than 1 h in any 2 h (3 h in 6 h above 225 A), 8-104(3).'}
+ ].concat(S.cont==='y'?[BRK,WM]:[]).concat([MAT])},
+t:function(){return [
+  {k:'val',t:'num',l:'Transformer rating (kVA)',n:'kVA',h:'From the nameplate.'},
+  {k:'phase',t:'seg',l:'Phase',o:PH,n:'phase'},
+  {k:'volt',t:'chips',l:'Primary voltage',o:VO([120,208,240,347,480,600]),cols:3,n:'primary voltage',h:'Primary over 750 V is not included yet.'},
+  {k:'sv',t:'chips',l:'Secondary voltage',o:VO([24,120,208,240,347,480,600]),cols:4,n:'secondary voltage'},
+  {k:'tt',t:'seg',l:'Transformer type',o:[['d','Dry-type'],['o','Other']],h:'Dry-type: most building transformers (26-254). Other: liquid-filled and similar, 750 V or less (26-252).'},
+  {k:'prot',t:'seg',l:'Where is the overcurrent protection?',o:[['p','Primary only'],['s','Primary and secondary']],h:'Primary only: breaker or fuse on the primary. Primary and secondary: secondary device, larger primary feeder.'},
+  MAT]}
+};
+FS.s=function(){return []};
+function fMiss(d){var v=S[d.k];if(d.req===false)return false;return d.t==='num'?!(+v>0):(v===undefined||v==='')}
+function fRender(d){
+  var k=d.k,cur=S[k]===undefined?'':String(S[k]),h='<label class="vl'+(fMiss(d)?' need':'')+'" id="fl_'+k+'"'+(d.t==='num'||d.t==='sel'?' for="f_'+k+'"':'')+'>'+d.l+'</label>';
+  if(d.t==='num'){
+    h+='<div class="row" style="margin:0"><input id="f_'+k+'" data-fn="'+k+'" type="number" inputmode="decimal" min="0" step="any" value="'+cur+'">'
+      +(d.u?(d.u.f?'<select disabled style="width:5.5rem;flex:0 0 5.5rem"><option>'+d.u.f+'</option></select>':'<select data-fs="'+d.u.k+'" style="width:5.5rem;flex:0 0 5.5rem">'+d.u.o.map(function(x){return '<option'+(S[d.u.k]===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'):'')+'</div>';
+  }else if(d.t==='sel'){
+    h+='<select id="f_'+k+'" data-fs="'+k+'"><option value="">Choose...</option>'+d.o.map(function(x){return '<option value="'+x[0]+'"'+(cur===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>';
+  }else{
+    var big=d.t==='chips'||d.o.length>3||d.o.some(function(x){return x[1].length>20});
+    h+='<div class="'+(big?'chips':'seg')+'"'+(big?' style="grid-template-columns:repeat('+(d.cols||2)+',1fr)"':'')+'>'+d.o.map(function(x){return '<button data-fk="'+k+'" data-fv="'+x[0]+'" class="'+(cur===String(x[0])?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>';
+  }
+  return h+(d.h?'<div class="fh">'+d.h+'</div>':'');
+}
+function formPage(){
+  return '<h1>'+FT[S.type]+'</h1>'+(S.fromSvc?'<p class="hint">Filled in from the dwelling service calculation. Check each item before relying on the result.</p>':'')+'<div class="vf">'+FS[S.type]().map(fRender).join('')+'</div><div id="fres" style="margin-top:14px"></div>';
+}
+function dsvForm(){
+  var Q=S.q||{},fld=function(id,l,ph,ty){return '<label class="fl">'+l+'<input id="q_'+id+'" type="'+(ty||'number')+'" inputmode="decimal" min="0" step="any" value="'+(Q[id]||'')+'" placeholder="'+(ph||'0')+'"></label>'};
+  return '<h1>Dwelling load details</h1><p class="hint">Leave a field blank if the dwelling has none.</p>'
+    +'<label class="fl">Living area (8-110)<span class="row" style="margin:4px 0 0"><input id="q_area" type="number" inputmode="decimal" min="0" step="any" value="'+(Q.area||'')+'" placeholder="required"><select id="q_au" style="width:auto;flex:0 0 5.5rem;margin-top:0"><option value="m"'+(Q.au!=='f'?' selected':'')+'>m²</option><option value="f"'+(Q.au==='f'?' selected':'')+'>ft²</option></select></span></label>'
+    +'<label class="fl">Floor area excluding basement<select id="q_big"><option value="y"'+(Q.big!=='n'?' selected':'')+'>80 m² (861 ft²) or more</option><option value="n"'+(Q.big==='n'?' selected':'')+'>Under 80 m² (861 ft²)</option></select></label>'
+    +fld('rng','Electric range rating, W')+fld('ht','Space heating with room thermostats, W')+fld('fu','Electric furnace, duct heater or thermal storage, W')+fld('ac','Air conditioning, W')
+    +'<label class="fl">Heating and A/C<select id="q_il"><option value="n"'+(Q.il!=='y'?' selected':'')+'>Can run together</option><option value="y"'+(Q.il==='y'?' selected':'')+'>Interlocked</option></select></label>'
+    +fld('wh','Tankless, pool, hot tub or spa water heaters, W')+fld('ev','EV charger, W')+fld('ot','Other loads over 1500 W each, in W, separated by commas','e.g. 3000, 4500','text')
+    +'<div id="fres" style="margin-top:14px"></div>';
+}
+function dsvRead(){var g=function(x){var e=$("q_"+x);return e?e.value:""};S.q={area:g("area"),au:g("au"),big:g("big"),rng:g("rng"),ht:g("ht"),fu:g("fu"),ac:g("ac"),il:g("il"),wh:g("wh"),ev:g("ev"),ot:g("ot")}}
+function dsvOut(){
+  var Q=S.q,er=[],bad=[],LBL={rng:"range",ht:"space heating",fu:"furnace",ac:"A/C",wh:"water heater",ev:"EV charger"};
+  [].forEach.call(document.querySelectorAll("#v .bad"),function(e){e.classList.remove("bad")});
+  if(String(Q.area||"").trim()==="")return '<h1>Result</h1><div class="card"><div class="why">Enter the living area to see the result.</div></div>';
+  if(!(+Q.area>0)){er.push("Enter the living area.");bad.push("area")}
+  Object.keys(LBL).forEach(function(k){if(String(Q[k]).trim()!==""&&!(+Q[k]>=0)){er.push("Check the "+LBL[k]+" load: enter 0 or more.");bad.push(k)}});
+  if(String(Q.ot).split(/[,\s]+/).filter(Boolean).some(function(x){return !(+x>=0)})){er.push("Other loads: enter watts separated by commas, like 3000, 4500.");bad.push("ot")}
+  if(er.length){bad.forEach(function(k){$("q_"+k).classList.add("bad")});return '<h1>Result</h1><div class="err">'+er.join("<br>")+'</div>'}
+  return dwelling();
+}
+function formResult(){
+  if(S.type==="s")return dsvOut();
+  var ms=FS[S.type]().filter(fMiss).map(function(d){return d.n||d.l.toLowerCase()});
+  if(ms.length)return '<h1>Result</h1><div class="card"><div class="why">Still needed: '+ms.join(", ")+'.</div></div>';
+  return {heat:result,l:lights,m:motors,w:welders,p:general,t:transformers}[S.type]();
+}
+function fUpd(){
+  var r=$("fres");if(!r)return;
+  if(S.type==="s")dsvRead();
+  else FS[S.type]().forEach(function(d){var l=$("fl_"+d.k);if(l)l.classList.toggle("need",fMiss(d))});
+  r.innerHTML=formResult();
+}
+function fPick(k,v){
+  S[k]=v;
+  if(S.type==="m"&&k==="phase"){delete S.hp;delete S.volt}
+  if(S.type==="w"&&k==="kind"){delete S.duty;delete S.ro;delete S.act}
+}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.id==="topanel"){var a=Math.round(S.calcA*10)/10;S={cat:"b",type:"p"};formInit("p",{unit:"A",val:String(a),volt:"240",phase:"1",cont:"n",fromSvc:true});i=steps().indexOf("form");render();return}
+  if(b.dataset.fk){var y=window.scrollY;fPick(b.dataset.fk,b.dataset.fv);render();window.scrollTo(0,y);return}
+  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;if(b.dataset.k==="cat")S.type=["v","pf","bd","bx","bn","bu"].indexOf(b.dataset.v)>=0?b.dataset.v:undefined;if(b.dataset.k==="type"&&FD[b.dataset.v])formInit(b.dataset.v);i++;render()}
+});
+$("v").addEventListener("input",function(e){
+  e.target.classList.remove("bad");
+  var t=e.target;
+  if(t.dataset.fn!==undefined){S[t.dataset.fn]=t.value;fUpd()}
+  else if(t.dataset.fs!==undefined){S[t.dataset.fs]=t.value;fUpd()}
+  else if(t.id&&t.id.indexOf("q_")===0)fUpd();
+});
+/* Selects only: a text or number box also fires "change" on blur, and re-drawing the result then would swallow the tap on a button. */
+$("v").addEventListener("change",function(e){
+  var t=e.target;if(t.tagName!=="SELECT")return;
+  if(t.dataset.fs!==undefined){S[t.dataset.fs]=t.value;fUpd()}
+  else if(t.id&&t.id.indexOf("q_")===0)fUpd();
+});
+var KR='14:10.2,10.2,9.92,9.67,10,9.67|;12:6.38,6.38,6.25,6.1,6.26,6.11|10.5,10.5,10.3,10,10.3,9.99;10:4.03,4.03,3.96,3.87,3.96,3.87|6.58,6.58,6.44,6.28,6.45,6.29;8:2.54,2.54,2.5,2.45,2.51,2.45|4.14,4.14,4.07,3.97,4.07,3.98;6:1.59,1.59,1.58,1.55,1.58,1.55|2.62,2.62,2.58,2.52,2.58,2.53;4:1.01,1.01,1.01,0.987,1.01,1|1.65,1.65,1.63,1.6,1.64,1.61;3:0.792,0.792,0.797,0.787,0.801,0.792|1.3,1.31,1.3,1.27,1.3,1.28;2:0.626,0.627,0.636,0.629,0.639,0.635|1.04,1.04,1.04,1.02,1.04,1.03;1:0.5,0.5,0.512,0.509,0.516,0.515|0.82,0.82,0.823,0.812,0.827,0.818;1/0:0.395,0.396,0.41,0.409,0.414,0.415|0.651,0.652,0.659,0.652,0.663,0.657;2/0:0.314,0.316,0.331,0.332,0.335,0.338|0.516,0.517,0.526,0.522,0.53,0.528;3/0:0.249,0.251,0.267,0.27,0.271,0.275|0.408,0.409,0.42,0.419,0.424,0.425;4/0:0.197,0.2,0.217,0.221,0.221,0.226|0.326,0.327,0.341,0.341,0.345,0.347;250:0.167,0.171,0.188,0.193,0.192,0.198|0.275,0.277,0.291,0.293,0.295,0.299;300:0.14,0.144,0.162,0.167,0.166,0.172|0.229,0.231,0.247,0.249,0.25,0.255;350:0.12,0.125,0.143,0.148,0.147,0.154|0.196,0.199,0.215,0.218,0.219,0.224;400:0.105,0.111,0.129,0.135,0.133,0.14|0.172,0.175,0.191,0.195,0.195,0.201;500:0.0836,0.0912,0.11,0.116,0.114,0.121|0.138,0.141,0.158,0.163,0.162,0.168;600:0.0697,0.0785,0.0969,0.104,0.101,0.109|0.115,0.119,0.136,0.142,0.14,0.147;750:0.0558,0.0668,0.085,0.0915,0.0889,0.097|0.0916,0.0968,0.115,0.121,0.119,0.126;1000:0.0417,0.0558,0.0739,0.0805,0.0778,0.086|0.0686,0.0758,0.0933,0.0994,0.0973,0.105';
+var KT={},KS=[];KR.split(';').forEach(function(r){var a=r.split(':'),p=a[1].split('|');KS.push(a[0]);KT[a[0]]={cu:p[0].split(',').map(Number),al:p[1]?p[1].split(',').map(Number):null}});
+function gl(g){return g.indexOf('/')>0?g+' AWG':(+g>=250?g+' kcmil':'#'+g+' AWG')}
+function vdDef(m){return {mode:m,sys:m==='e'?'DC':'AC1',V:m==='e'?'12':'120',mat:'CU',g:'12',u:'ft',lu:m==='e'?'W':'A',pf:'1',wm:'c',len:'',load:'',devs:[{l:'',d:''}]}}
+function vdIdx(q){if(q.sys==='DC')return 0;if(q.pf==='1')return 1;var n=q.pf==='9';return q.wm==='r'?(n?4:5):(n?2:3)}
+function vdRead(){var q=S.vd;['V','g','len','load','lu'].forEach(function(k){var e=$('vd_'+k);if(e)q[k]=e.value});[].forEach.call(document.querySelectorAll('[data-di]'),function(e){q.devs[+e.dataset.di][e.dataset.df]=e.value})}
+function vdCalc(q){
+  var ac3=q.sys==='AC3',fc=ac3?1.73:2,V=+q.V,row=KT[q.g],a=row&&(q.mat==='AL'?row.al:row.cu);
+  if(!a)return {msg:'Aluminum isn’t listed in this size. Pick a larger size.'};
+  var k=a[vdIdx(q)],pf=q.sys==='DC'?1:q.pf==='1'?1:q.pf==='9'?0.9:0.8,fu=q.u==='m'?1:0.3048,sq=Math.sqrt(3);
+  var cur=function(x){return q.lu==='W'?x/(V*pf*(ac3?sq:1)):x};
+  var c={k:k,fc:fc,V:V,rows:[]},drop=0,tot=0,len=0,i;
+  if(q.mode==='s'){
+    var L=+q.len*fu,x=+q.load;
+    if(!(L>0&&x>0))return {msg:'Enter the length and the load.'};
+    var I=q.lu==='B'?0.8*x:cur(x);
+    drop=fc*k*I*L/1000;tot=I;len=L;
+  }else{
+    var Is=[],ok=q.devs.length>0;
+    q.devs.forEach(function(d){var l=parseFloat(d.l),s=parseFloat(d.d);if(!(l>0)||!(s>=0)||d.d==='')ok=false;Is.push(cur(l))});
+    if(!ok)return {msg:'Enter a load and a distance for every device.'};
+    var n=q.devs.length,suf=[],run=0;
+    for(i=n-1;i>=0;i--){run+=Is[i];suf[i]=run}
+    for(i=0;i<n;i++){var sl=parseFloat(q.devs[i].d)*fu;len+=sl;drop+=fc*k*suf[i]*sl/1000;c.rows.push({n:i+1,drop:drop,v:V-drop})}
+    tot=run;
+  }
+  c.drop=drop;c.tot=tot;c.len=len;return c;
+}
+function vdResult(){
+  var q=S.vd,c=vdCalc(q);
+  if(c.msg)return '<div class="card"><div class="why">'+c.msg+'</div></div>';
+  var pct=c.drop/c.V*100,ve=c.V-c.drop,cls,txt;
+  if(q.mode==='e'){if(pct<=5){cls='vok';txt='Within 5%'}else{cls='vbad';txt='Over 5%'}}
+  else if(pct<=3){cls='vok';txt='Within 3%'}else if(pct<=5){cls='vwarn';txt='Over 3%'}else{cls='vbad';txt='Over 5%'}
+  var lu=q.u==='m'?c.len:c.len/0.3048,o='<div class="card"><span class="badge '+cls+'">'+txt+'</span><div class="big '+cls+'">'+f(pct,1)+'% drop</div><div class="stats"><div>Voltage drop<b>'+f(c.drop,2)+' V</b></div><div>Voltage at the end<b>'+f(ve,2)+' V</b></div><div>'+(q.mode==='s'?'Current used':'Total current')+'<b>'+f(c.tot,2)+' A</b></div><div>Run length<b>'+f(lu,0)+' '+(q.u==='m'?'m':'ft')+'</b></div></div></div>';
+  if(c.rows.length){
+    o+='<div class="card sc"><table><tr><th>Device</th><th>Drop</th><th>Volts</th><th>%</th></tr>'+c.rows.map(function(r){return '<tr><td>'+r.n+'</td><td>'+f(r.drop,2)+' V</td><td>'+f(r.v,2)+' V</td><td>'+f(r.drop/c.V*100,1)+'%</td></tr>'}).join('')+'</table></div>';
+  }
+  var nt='Voltage drop = f × K × I × L ÷ 1000, with K = '+c.k+' Ω/km from CEC Table D3 (75 °C) and f = '+c.fc+(q.sys==='AC3'?' for three-phase':' for two conductors')+'. ';
+  nt+=q.mode==='e'?'Rules 46-212 and 46-306(1) limit the wiring to remote lamps to 5% of the applied (marked output) voltage. ':'Rule 8-102 limits a feeder or branch circuit to 3% and the whole run from the service to the load to 5%. ';
+  if(q.mode==='s'&&q.lu==='B')nt+='Load is 80% of the breaker rating, as 8-102(1) uses when the connected load isn’t known. ';
+  if(q.mode==='e')nt+='Rule 46-306(1) for unit equipment with remote lamps allows a different drop than 5% where the unit is certified for it with that specific remote lamp (the lamp list or instructions supplied with the unit say so, 46-306(2); see the Appendix B note). This tool always checks against 5%. For central power supplies (46-212) 5% is the limit. ';
+  if(q.mode!=='s')nt+='Each segment carries the current of every device after it, so distances are measured from the previous device. ';
+  if(q.lu==='W')nt+='Watts are converted to amps at the system voltage'+(q.sys==='DC'?'':' and power factor')+'. ';
+  return o+'<small class="n">'+nt+'Prototype only; checked against Rules 8-102, 46-212 and 46-306 and Table D3 of the 2024 CEC, verify before relying on it.</small>';
+}
+function vdForm(){
+  var q=S.vd,m=q.mode,h='<h1>Voltage drop</h1><div class="seg">'+[['s','Standard'],['b','Branch circuit'],['e','Emergency lighting']].map(function(o){return '<button data-vd="mode" data-v="'+o[0]+'" class="'+(m===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div><div class="vf">';
+  var seg=function(fl,a,cur){return '<div class="seg">'+a.map(function(o){return '<button data-vd="set" data-f="'+fl+'" data-v="'+o[0]+'" class="'+(cur===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>'};
+  var vs=m==='e'?[12,24]:q.sys==='DC'?[12,24,48,125]:q.sys==='AC3'?[208,240,480,600]:[120,208,240,347,600];
+  if(m!=='e')h+='<label class="vl">System</label>'+seg('sys',[['AC1','AC 1-phase'],['AC3','AC 3-phase'],['DC','DC']],q.sys);
+  h+='<label class="vl" for="vd_V">Voltage</label><select id="vd_V">'+vs.map(function(x){return '<option value="'+x+'"'+(String(x)===String(q.V)?' selected':'')+'>'+x+' V</option>'}).join('')+'</select>';
+  if(m!=='e')h+='<label class="vl">Conductor</label>'+seg('mat',[['CU','Copper'],['AL','Aluminum']],q.mat);
+  h+='<label class="vl" for="vd_g">Wire size</label><select id="vd_g">'+KS.filter(function(g){return q.mat==='CU'||KT[g].al}).map(function(g){return '<option value="'+g+'"'+(g===q.g?' selected':'')+'>'+gl(g)+'</option>'}).join('')+'</select>';
+  if(q.sys!=='DC'){h+='<label class="vl">Power factor</label>'+seg('pf',[['1','100%'],['9','90%'],['8','80%']],q.pf);if(q.pf!=='1')h+='<label class="vl">Wiring</label>'+seg('wm',[['c','Cable'],['r','Raceway (single conductors)']],q.wm)}
+  h+='<label class="vl">Distance units</label>'+seg('u',[['ft','Feet'],['m','Metres']],q.u);
+  var du=q.u==='m'?'m':'ft';
+  if(m==='s'){
+    h+='<label class="vl" for="vd_len">Length, one way ('+du+')</label><input id="vd_len" type="number" inputmode="decimal" min="0" step="any" value="'+q.len+'">';
+    h+='<label class="vl" for="vd_load">Load</label><div class="row" style="margin:0"><input id="vd_load" type="number" inputmode="decimal" min="0" step="any" value="'+q.load+'"><select id="vd_lu" style="flex:0 0 9.5rem"><option value="A"'+(q.lu==='A'?' selected':'')+'>Amps</option><option value="W"'+(q.lu==='W'?' selected':'')+'>Watts</option><option value="B"'+(q.lu==='B'?' selected':'')+'>Breaker size (80%)</option></select></div>';
+  }else{
+    h+='<label class="vl" for="vd_lu">Device loads in</label><select id="vd_lu"><option value="W"'+(q.lu==='W'?' selected':'')+'>Watts</option><option value="A"'+(q.lu==='A'?' selected':'')+'>Amps</option></select>';
+    h+='<label class="vl">Devices</label>';
+    q.devs.forEach(function(d,k){
+      h+='<div class="dev"><span class="dn">'+(k+1)+'</span><label>Load ('+(q.lu==='W'?'W':'A')+')<input data-di="'+k+'" data-df="l" type="number" inputmode="decimal" min="0" step="any" value="'+d.l+'"></label><label>'+(k===0?'Distance from panel':'From device '+k)+' ('+du+')<input data-di="'+k+'" data-df="d" type="number" inputmode="decimal" min="0" step="any" value="'+d.d+'"></label>'+(q.devs.length>1?'<button class="x" data-vd="rm" data-i="'+k+'" aria-label="Remove device '+(k+1)+'">×</button>':'<span></span>')+'</div>';
+    });
+    h+='<div class="addrow"><button class="add" data-vd="add">+ Add device</button><button class="add" data-vd="add5">+ Add 5</button></div><div class="hint" style="margin-top:6px">New devices copy the previous load and distance. Edit only what differs.</div>';
+  }
+  return h+'</div><div id="vdr" style="margin-top:14px"></div>';
+}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.vd||!S.vd)return;
+  if(b.dataset.vd==="mode"){var y0=window.scrollY;S.vm=b.dataset.v;S.vd=vdDef(S.vm);render();window.scrollTo(0,y0);return}
+  vdRead();var q=S.vd,a=b.dataset.vd,y=window.scrollY,focus=false;
+  if(a==="set"){q[b.dataset.f]=b.dataset.v;if(b.dataset.f==="sys")q.V=q.sys==="DC"?"24":q.sys==="AC3"?"208":"120";if(b.dataset.f==="mat"&&q.mat==="AL"&&!KT[q.g].al)q.g="12"}
+  if(a==="add"||a==="add5"){var last=q.devs[q.devs.length-1],c=a==="add5"?5:1;for(var z=0;z<c;z++)q.devs.push({l:last.l,d:last.d});focus=true}
+  if(a==="rm")q.devs.splice(+b.dataset.i,1);
+  render();window.scrollTo(0,y);
+  if(focus){var ins=document.querySelectorAll('[data-df="l"]');if(ins.length)ins[ins.length-1].focus()}
+});
+$("v").addEventListener("input",function(e){
+  if(!S.vd||!$("vdr"))return;var t=e.target;
+  if(t.dataset.di!==undefined||(t.id&&t.id.indexOf("vd_")===0)){vdRead();$("vdr").innerHTML=vdResult()}
+});
+$("v").addEventListener("change",function(e){
+  if(S.vd&&e.target.id==="vd_lu"){vdRead();var y=window.scrollY;render();window.scrollTo(0,y)}
+});
+var CD={"rmc":[["16",16.05,202],["21",21.23,354],["27",27.0,573],["35",35.41,985],["41",41.25,1336],["53",52.91,2199],["63",63.22,3139],["78",78.49,4839],["91",90.68,6458],["103",102.87,8311],["129",128.85,13039],["155",154.76,18811]],"fmc":[["12",9.52,71],["16",15.88,198],["21",20.62,334],["27",25.4,507],["35",31.75,792],["41",38.1,1140],["53",50.8,2027],["63",63.5,3167],["78",76.2,4560],["91",88.9,6207],["103",101.6,8107]],"pvc":[["16",14.57,167],["21",19.77,307],["27",25.4,507],["35",31.75,792],["41",38.1,1140],["53",50.8,2027],["63",61.3,2951],["78",76.2,4560],["91",88.4,6138],["103",100.1,7870],["129",125.85,12439],["155",149.75,17613],["200",199.39,31225]],"eb1":[["53",50.8,2027],["78",76.2,4560],["91",88.4,6138],["103",100.1,7870],["129",126.35,12538],["155",149.75,17613]],"lfmc":[["12",12.29,119],["16",15.8,196],["21",20.83,341],["27",26.44,549],["35",35.05,965],["41",40.01,1257],["53",51.31,2068],["63",62.99,3116],["78",77.98,4776],["91",88.9,6207],["103",101.6,8107]],"lfnc":[["12",12.07,114],["16",15.49,188],["21",20.45,328],["27",25.91,527],["35",34.54,937],["41",40.01,1257],["53",51.69,2098]],"emt":[["16",15.4,186],["21",20.5,330],["27",26.2,539],["35",34.6,940],["41",40.5,1288],["53",52.1,2132],["63",69.4,3783],["78",85.2,5701],["91",97.4,7451],["103",110.0,9503],["129",128.9,13050],["155",154.8,18821]],"ent":[["16",14.58,167],["21",19.66,304],["27",25.37,506],["35",33.73,894],["41",39.57,1230],["53",51.18,2057]]},T6={"A":[["14",3.36,8.87],["12",3.84,11.6],["10",4.47,15.7],["8",5.99,28.2],["6",6.95,38.0],["4",8.17,52.5],["3",8.88,62.0],["2",9.7,73.9],["1",11.23,99.1],["1/0",12.27,119.0],["2/0",13.44,142.0],["3/0",14.74,171.0],["4/0",16.21,207.0],["250",17.9,252.0],["300",19.3,293.0],["350",20.53,332.0],["400",21.79,373.0],["450",22.91,413.0],["500",23.95,451.0],["600",26.74,562.0],["700",28.55,641.0],["750",29.41,680.0],["800",30.25,719.0],["900",31.85,797.0],["1000",33.32,872.0],["1250",37.56,1109.0],["1500",40.68,1300.0],["1750",43.58,1492.0],["2000",46.27,1682.0]],"B":[["14",4.12,13.4],["12",4.6,16.7],["10",5.23,21.5],["8",5.99,28.2],["6",7.71,46.7],["4",8.93,62.7],["3",9.64,73.0],["2",10.46,86.0],["1",12.49,123.0],["1/0",13.53,144.0],["2/0",14.7,170.0],["3/0",16.0,202.0],["4/0",17.47,240.0],["250",19.17,289.0],["300",20.56,332.0],["350",21.79,373.0],["400",23.05,418.0],["450",24.17,459.0],["500",25.21,500.0],["600",27.24,583.0],["700",29.05,663.0],["750",29.91,703.0],["800",30.75,743.0],["900",32.35,822.0],["1000",33.82,899.0],["1250",38.32,1154.0],["1500",41.44,1349.0],["1750",44.34,1545.0],["2000",47.03,1738.0]],"C":[["14",4.12,13.4],["12",4.6,16.7],["10",5.23,21.5],["8",6.75,35.8],["6",8.47,56.4],["4",9.69,73.8],["3",10.4,85.0],["2",11.22,98.9],["1",13.51,144.0],["1/0",14.55,167.0],["2/0",15.72,195.0],["3/0",17.02,228.0],["4/0",18.49,269.0],["250",21.21,354.0],["300",22.6,402.0],["350",23.83,447.0],["400",25.09,495.0],["450",26.21,540.0],["500",27.25,584.0],["600",30.04,709.0],["700",31.85,797.0],["750",32.71,841.0],["800",33.55,885.0],["900",35.15,971.0],["1000",36.62,1054.0],["1250",42.38,1411.0],["1500",45.5,1626.0],["1750",48.4,1840.0],["2000",51.09,2051.0]],"D":[["14",4.88,18.7],["12",5.36,22.6],["10",5.97,28.0],["8",7.76,47.3],["6",8.72,59.8],["4",9.95,77.8],["3",10.67,89.5],["2",11.48,104.0],["1",13.25,138.0],["1/0",14.28,161.0],["2/0",15.45,188.0],["3/0",16.76,221.0],["4/0",18.28,263.0],["250",20.2,321.0],["300",21.54,365.0],["350",22.81,409.0],["400",24.07,456.0],["450",25.19,499.0],["500",26.24,541.0],["600",29.02,662.0],["700",30.82,747.0],["750",31.69,789.0],["800",32.53,832.0],["900",34.13,915.0],["1000",35.6,996.0],["1250",39.08,1200.0],["1500",42.96,1450.0],["1750",45.86,1652.0],["2000",48.55,1852.0]],"J":[["14",3.36,8.9],["12",3.84,11.6],["10",4.47,15.7],["8",5.99,28.2],["6",7.71,46.7],["4",8.93,62.7],["3",9.64,73.0],["2",10.46,86.0],["1",12.49,123.0],["1/0",13.53,144.0],["2/0",14.7,170.0],["3/0",16.0,202.0],["4/0",17.47,240.0],["250",19.43,297.0],["300",20.82,341.0],["350",22.05,382.0],["400",23.31,427.0],["450",24.43,469.0],["500",25.47,510.0],["600",28.26,628.0],["700",30.07,711.0],["750",30.93,752.0],["800",31.77,793.0],["900",33.37,875.0],["1000",34.84,954.0],["1250",39.08,1200.0],["1500",42.2,1399.0],["1750",45.1,1598.0],["2000",47.79,1794.0]],"K":[["14",2.8,6.16],["12",3.28,8.45],["10",4.17,13.7],["8",5.49,23.7],["6",6.45,32.7],["4",8.23,53.2],["3",8.94,62.8],["2",9.76,74.9],["1",11.33,101.0],["1/0",12.37,121.0],["2/0",13.54,144.0],["3/0",14.84,173.0],["4/0",16.31,209.0],["250",18.04,256.0],["300",19.44,297.0],["350",20.67,336.0],["400",21.93,378.0],["450",23.05,418.0],["500",24.09,456.0]]},D5=[["14",1.84,2.74],["12",2.32,4.34],["10",2.95,6.94],["8",3.71,11.1],["6",4.67,17.5],["4",5.89,28.0],["3",6.6,35.0],["2",7.42,44.4],["1",8.43,56.2],["1/0",9.47,70.9],["2/0",10.6,89.4],["3/0",11.9,112.0],["4/0",13.4,142.0],["250",14.6,168.0],["300",16.0,202.0],["350",17.3,236.0],["400",18.5,269.0],["450",19.6,280.0],["500",20.7,337.0],["550",21.7,370.0],["600",22.7,405.0],["650",23.6,438.0],["700",24.5,472.0],["750",25.3,506.0],["800",26.2,540.0],["900",27.8,606.0],["1000",29.3,674.0],["1250",32.7,843.0],["1500",35.9,1010.0],["1750",38.8,1180.0],["2000",41.5,1350.0]];
+var CT=[['emt','EMT'],['rmc','Rigid metal conduit (RMC)'],['pvc','Rigid PVC'],['fmc','Flexible metal conduit (FMC)'],['lfmc','Liquid-tight flexible metal'],['lfnc','Liquid-tight flexible non-metallic'],['eb1','PVC Type EB1 / DB2 / ES2'],['ent','ENT']];
+var TRADE={'12':'3/8','16':'1/2','21':'3/4','27':'1','35':'1-1/4','41':'1-1/2','53':'2','63':'2-1/2','78':'3','91':'3-1/2','103':'4','129':'5','155':'6','200':'8'};
+var PFT={A:'RW90 XLPE (600 V)',B:'RW90 XLPE (1000 V)',C:'RW90 jacketed (600 V)',D:'TWU / RWU90 (1000 V)',J:'TW / TW75',K:'T90 Nylon / TWN75'};
+var DP=[['Cat5e','5.3'],['Cat6','6.3'],['Cat6A','7.6'],['Coax RG6','6.9'],['Custom','']];
+var PFN={none:'Add conductors to begin',ok:'Plenty of room',warn:'Approaching full',bad:'Over the limit'};
+function pfDef(){return {ct:'emt',cs:'21',items:[],circ:[],seed:7,sel:{cat:'i',it:'A',is:'12',bs:'12',dn:'Cat6',dod:'6.3',cc:'3',cod:''}}}
+function pfRow(q){var a=CD[q.ct],k;for(k=0;k<a.length;k++)if(a[k][0]===q.cs)return a[k];return null}
+function pfFixSize(q){var a=CD[q.ct],k;if(pfRow(q))return;for(k=0;k<a.length;k++)if(+a[k][0]>=+q.cs){q.cs=a[k][0];return}q.cs=a[a.length-1][0]}
+function pfFixSel(){var s=S.pf.sel,a=T6[s.it],k;for(k=0;k<a.length;k++)if(a[k][0]===s.is)return;s.is=a[0][0]}
+function pfSel(){
+  var s=S.pf.sel,r,od,k,a;
+  if(s.cat==='i'){a=T6[s.it];for(k=0;k<a.length;k++)if(a[k][0]===s.is)r=a[k];if(!r)return null;return {key:'i|'+s.it+'|'+s.is,kind:'i',label:PFT[s.it].split(' (')[0]+' '+gl(s.is),od:r[1],area:r[2]}}
+  if(s.cat==='b'){for(k=0;k<D5.length;k++)if(D5[k][0]===s.bs)r=D5[k];if(!r)return null;return {key:'b|'+s.bs,kind:'b',label:'Bare '+gl(s.bs),od:r[1],area:r[2]}}
+  if(s.cat==='d'){od=parseFloat(s.dod);if(!(od>0))return null;return {key:'d|'+s.dn+'|'+od,kind:'d',label:s.dn+' '+od+' mm',od:od,area:Math.PI*od*od/4}}
+  od=parseFloat(s.cod);if(!(od>0))return null;
+  return {key:'c|'+s.cc+'|'+od,kind:'c',cc:+s.cc,label:s.cc+'-conductor cable '+od+' mm',od:od,area:Math.PI*od*od/4}
+}
+function pfCount(key){var n=0;S.pf.items.forEach(function(it){if(it.key===key)n=it.n});return n}
+function pfChange(d,delta){
+  var q=S.pf,k,found=false;
+  for(k=0;k<q.items.length;k++)if(q.items[k].key===d.key){found=true;q.items[k].n+=delta;if(q.items[k].n<=0)q.items.splice(k,1);break}
+  if(!found&&delta>0)q.items.push({key:d.key,kind:d.kind,cc:d.cc,label:d.label,od:d.od,area:d.area,n:delta});
+}
+function pfRnd(q){q.seed=(q.seed*16807)%2147483647;return q.seed/2147483647}
+function pfClamp(a,Rc){var mx=Rc-a.r,d=Math.sqrt(a.x*a.x+a.y*a.y);if(mx<=0){a.x=0;a.y=0;return}if(d>mx){a.x*=mx/d;a.y*=mx/d}}
+function pfPush(c,Rc){
+  var N=c.length,i,j,a,b,dx,dy,d,m,o,mx=0;
+  for(i=0;i<N;i++){a=c[i];for(j=i+1;j<N;j++){b=c[j];dx=b.x-a.x;dy=b.y-a.y;d=Math.sqrt(dx*dx+dy*dy);m=a.r+b.r;
+    if(d<m){if(d<1e-6){dx=0.01*(j-i);dy=0.01;d=Math.sqrt(dx*dx+dy*dy)}if(m-d>mx)mx=m-d;o=(m-d)/2/d;a.x-=dx*o;a.y-=dy*o;b.x+=dx*o;b.y+=dy*o}}}
+  for(i=0;i<N;i++)pfClamp(c[i],Rc);
+  return mx;
+}
+function pfRelax(c,Rc,n){
+  var it,i,g=Rc*0.025,N=c.length;
+  for(it=0;it<n;it++){
+    for(i=0;i<N;i++)c[i].y+=g;
+    pfPush(c,Rc);pfPush(c,Rc);
+  }
+  for(it=0;it<800;it++){if(pfPush(c,Rc)<0.005)break}
+}
+function pfSync(){
+  var q=S.pf,Rc=pfRow(q)[1]/2,want={},have={},k,c;
+  q.items.forEach(function(it){want[it.key]=it});
+  for(k=q.circ.length-1;k>=0;k--){c=q.circ[k];have[c.key]=(have[c.key]||0)+1;if(!want[c.key]||have[c.key]>want[c.key].n){have[c.key]--;q.circ.splice(k,1)}}
+  q.items.forEach(function(it){var h=have[it.key]||0,r=it.od/2;for(;h<it.n;h++)q.circ.push({key:it.key,kind:it.kind,cc:it.cc,r:r,x:(pfRnd(q)-0.5)*Math.max(0,Rc-r)*0.8,y:-Math.max(0,Rc-r)})});
+  q.circ.forEach(function(c){pfClamp(c,Rc)});
+  pfRelax(q.circ,Rc,70);
+}
+function pfCalc(){
+  var q=S.pf,row=pfRow(q),tot=0,cnt=0,n=0;
+  q.items.forEach(function(it){tot+=it.n*it.area;n+=it.n;if(it.kind!=='b')cnt+=it.n});
+  var lim=cnt===1?53:cnt===2?31:40,fill=tot/row[2]*100,ratio=fill/lim,fit=null,fa=CD[q.ct],fk;
+  if(n)for(fk=0;fk<fa.length;fk++)if(fa[fk][2]*lim/100>=tot-1e-9){fit=fa[fk];break}
+  return {fit:fit,row:row,tot:tot,n:n,cnt:cnt,lim:lim,fill:fill,ratio:ratio,allowed:row[2]*lim/100,st:!n?'none':ratio>1?'bad':ratio>=0.8?'warn':'ok'};
+}
+function pfSvg(cs){
+  var q=S.pf,k=100/(cs.row[1]/2),col='var(--'+(cs.st==='none'?'bd':cs.st)+')',s='<svg viewBox="-108 -108 216 216" role="img" aria-label="Conduit cross-section"><circle r="100" class="pin"/>';
+  q.circ.forEach(function(c){
+    var x=(c.x*k).toFixed(1),y=(c.y*k).toFixed(1),r=c.r*k,o,ri,i;
+    s+='<circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(1)+'" class="w-'+c.kind+'"/>';
+    if(c.kind==='c'){o=c.cc===2?[[-.34,0],[.34,0]]:c.cc===3?[[0,-.36],[-.33,.22],[.33,.22]]:[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]];ri=(c.cc===2?.3:c.cc===3?.27:.25)*r;
+      for(i=0;i<o.length;i++)s+='<circle cx="'+(+x+o[i][0]*r).toFixed(1)+'" cy="'+(+y+o[i][1]*r).toFixed(1)+'" r="'+ri.toFixed(1)+'" class="w-ci"/>'}
+  });
+  return s+'<circle r="103.5" fill="none" stroke="'+col+'" stroke-width="7"/></svg>';
+}
+function pfVis(cs){
+  var col='var(--'+(cs.st==='none'?'mut':cs.st)+')',cl=cs.st==='none'?'':' style="color:'+col+'"';
+  return '<div class="pfv"><div class="pfrow">'+pfSvg(cs)+'<div class="pfs"><div class="lab">Conduit fill</div><div class="pc"'+cl+'>'+f(cs.fill,1)+'%</div>'
+   +'<div class="why">Limit '+cs.lim+'% ('+(cs.cnt===1?'1 conductor':cs.cnt===2?'2 conductors':cs.cnt?'3 or more':'no insulated conductors yet')+', Table 8)</div>'
+   +'<div class="pbar"><i style="width:'+Math.min(100,cs.ratio*100).toFixed(0)+'%;background:'+col+'"></i></div>'
+   +'<div class="why"'+cl+'><b>'+PFN[cs.st]+'</b></div>'
+   +'<div class="why">'+cs.n+' in the conduit · '+(cs.allowed-cs.tot>=0?f(cs.allowed-cs.tot,0)+' mm² room left':f(cs.tot-cs.allowed,0)+' mm² over')+'</div>'+pfFit(cs)+'</div></div></div>';
+}
+function pfFit(cs){
+  var q=S.pf,r=cs.fit;if(!cs.n)return '';
+  if(!r)return '<div class="why">No size in this conduit type is large enough.</div>';
+  if(r[0]===q.cs)return '<div class="why">This is the smallest size that fits.</div>';
+  return '<div class="why">Smallest that fits: <button class="pfx" data-pf="fit" data-v="'+r[0]+'">'+r[0]+' mm'+(TRADE[r[0]]?' ('+TRADE[r[0]]+'")':'')+'</button></div>';
+}
+function pfCounter(){
+  var d=pfSel(),n=d?pfCount(d.key):0;
+  return '<div class="pfcnt"><button class="pfb" data-pf="dec"'+(n?'':' disabled')+' aria-label="Remove one">−</button><div class="pfc"><b>'+n+'</b><span>'+(d?d.label:'Enter the cable diameter')+'</span></div><button class="pfb" data-pf="add"'+(d?'':' disabled')+' aria-label="Add one">+</button></div>';
+}
+function pfList(){
+  var q=S.pf;if(!q.items.length)return '';
+  return '<label class="vl">In the conduit</label>'+q.items.map(function(it){
+    return '<div class="pfl"><span class="sw sw-'+it.kind+'"></span><span class="lbl">'+it.label+'</span><button data-pf="minus" data-key="'+it.key+'" aria-label="Remove one">−</button><b>'+it.n+'</b><button data-pf="plus" data-key="'+it.key+'" aria-label="Add one">+</button><button data-pf="del" data-key="'+it.key+'" aria-label="Remove all">×</button></div>';
+  }).join('')+'<div class="addrow"><button class="add" data-pf="clear">Clear all</button></div>';
+}
+function pfPage(){
+  var q=S.pf,s=q.sel,cs,h,opt=function(v,t,cur){return '<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+t+'</option>'};
+  var two=function(a,b){return '<div class="two"><div>'+a+'</div><div>'+b+'</div></div>'};
+  pfFixSize(q);pfFixSel();pfSync();cs=pfCalc();
+  h='<h1>Pipe fill</h1>'+pfVis(cs)+'<div class="vf">';
+  h+=two('<label class="vl" for="pf_ct">Conduit</label><select id="pf_ct">'+CT.map(function(t){return opt(t[0],t[1],q.ct)}).join('')+'</select>','<label class="vl" for="pf_cs">Trade size</label><select id="pf_cs">'+CD[q.ct].map(function(r){return opt(r[0],r[0]+' mm'+(TRADE[r[0]]?' ('+TRADE[r[0]]+'")':''),q.cs)}).join('')+'</select>');
+  h+='<label class="vl">Add to the conduit</label><div class="seg">'+[['i','Wire'],['b','Bare'],['d','Data'],['c','Cable']].map(function(o){return '<button data-pf="cat" data-v="'+o[0]+'" class="'+(s.cat===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>';
+  if(s.cat==='i'){
+    h+=two('<label class="vl" for="pf_it">Insulation</label><select id="pf_it">'+Object.keys(PFT).map(function(k){return opt(k,PFT[k],s.it)}).join('')+'</select>','<label class="vl" for="pf_is">Size</label><select id="pf_is">'+T6[s.it].map(function(r){return opt(r[0],gl(r[0]),s.is)}).join('')+'</select>');
+  }
+  if(s.cat==='b')h+='<label class="vl" for="pf_bs">Size</label><select id="pf_bs">'+D5.map(function(r){return opt(r[0],gl(r[0]),s.bs)}).join('')+'</select>';
+  if(s.cat==='d'){
+    h+=two('<label class="vl" for="pf_dn">Cable</label><select id="pf_dn">'+DP.map(function(r){return opt(r[0],r[0],s.dn)}).join('')+'</select>','<label class="vl" for="pf_dod">Diameter (mm)</label><input id="pf_dod" type="number" inputmode="decimal" min="0" step="any" value="'+s.dod+'">');h+='<div class="hint" style="margin-top:6px">Typical values. Measure the cable or use the manufacturer’s data (12-910(4)).</div>';
+  }
+  if(s.cat==='c'){
+    h+=two('<label class="vl" for="pf_cc">Conductors</label><select id="pf_cc">'+[2,3,4].map(function(n){return opt(n,n+' conductors',s.cc)}).join('')+'</select>','<label class="vl" for="pf_cod">Diameter (mm)</label><input id="pf_cod" type="number" inputmode="decimal" min="0" step="any" value="'+s.cod+'" placeholder="mm">');h+='<div class="hint" style="margin-top:6px">Multi-conductor cables aren’t in the CEC tables, so the diameter is a field measurement (12-910(4)(c)).</div>';
+  }
+  h+='<div id="pfn">'+pfCounter()+'</div>'+pfList()+'</div>';
+  h+='<small class="n">Fill per Rule 12-910 and Table 8: 53% for 1 conductor or cable, 31% for 2, 40% for 3 or more. Conduit areas are from Table 9A and conductor sizes from Tables 6A to 6D, 6J and 6K (stranded, jacketed or unjacketed as listed). Bare conductors count toward the area (Table D5) but not toward the number in Table 8. The picture is only a guide to how it might lay out; the percentage is what counts. Green is under 80% of the limit and yellow is 80% to 100%. '+(cs.n>200?'<b>More than 200 conductors, which is over the limit in 12-910(3).</b> ':'')+'Mixed power and communication cables have separate rules (see 60-308). Prototype only; checked against the 2024 CEC, verify before relying on it.</small>';
+  return h;
+}
+function pfRerender(){var y=window.scrollY;render();window.scrollTo(0,y)}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.pf||!S.pf||S.type!=="pf")return;
+  var q=S.pf,a=b.dataset.pf,d,k=b.dataset.key,it=null,i;
+  if(a==="cat")q.sel.cat=b.dataset.v;
+  if(a==="fit")q.cs=b.dataset.v;
+  if(a==="add"){d=pfSel();if(d)pfChange(d,1)}
+  if(a==="dec"){d=pfSel();if(d)pfChange(d,-1)}
+  if(k){for(i=0;i<q.items.length;i++)if(q.items[i].key===k)it=q.items[i];
+    if(it){if(a==="plus")pfChange(it,1);if(a==="minus")pfChange(it,-1);if(a==="del")pfChange(it,-it.n)}}
+  if(a==="clear"){q.items=[];q.circ=[]}
+  pfRerender();
+});
+$("v").addEventListener("change",function(e){
+  var t=e.target,q=S.pf,s;if(!q||S.type!=="pf"||!t.id||t.id.indexOf("pf_")!==0)return;s=q.sel;
+  if(t.id==="pf_ct")q.ct=t.value;
+  if(t.id==="pf_cs")q.cs=t.value;
+  if(t.id==="pf_it")s.it=t.value;
+  if(t.id==="pf_is")s.is=t.value;
+  if(t.id==="pf_bs")s.bs=t.value;
+  if(t.id==="pf_cc")s.cc=t.value;
+  if(t.id==="pf_dn"){s.dn=t.value;for(var k=0;k<DP.length;k++)if(DP[k][0]===t.value&&DP[k][1])s.dod=DP[k][1]}
+  pfRerender();
+});
+$("v").addEventListener("input",function(e){
+  var t=e.target,q=S.pf;if(!q||S.type!=="pf")return;
+  if(t.id==="pf_dod"){q.sel.dod=t.value;q.sel.dn='Custom'}
+  if(t.id==="pf_cod")q.sel.cod=t.value;
+  if(t.id==="pf_dod"||t.id==="pf_cod"){var n=$("pfn");if(n)n.innerHTML=pfCounter()}
+});
+/* ---- Pipe bending ---- */
+var BR=Math.PI/180,BTU={"1/2":5,"3/4":6,"1":8,"1-1/4":11,"1-1/2":13,"2":15};
+var BOD={"1/2":.706,"3/4":.922,"1":1.163,"1-1/4":1.51,"1-1/2":1.74,"2":2.197};
+var BLEN=["eb","eb4","ctr","hk","rad","gap","reach","rise","len","end","size","sh","cpos","clr","at","h","tu","roll"];
+var BMODES=[["o","Offset"],["s3","3-pt saddle"],["s4","4-pt saddle"],["h","Shepherd’s hook"],["u","90° stub"],["r","Rolling"]];
+function bdDef(){return{mode:"o",u:"in",lock:{},v:{rise:"3",ang:"30",len:"6",end:"6",eb:"",kind:"r",size:"2",sh:"2",cpos:"1",cdir:"o",clr:"0",sa:"22.5",meth:"s",eb4:"",ctr:"",hk:"",at:"24",ha:"45",h:"12",sz:"1/2",tu:"5",roll:"4",rad:"4.6",ov:"30",gap:"1",reach:"6"}}}
+function bp(s){s=String(s==null?"":s).replace(/["”]|mm|in/g,"").trim();if(!s)return NaN;var m=s.match(/^(-?)(?:(\d+(?:\.\d+)?)[\s-]+)?(\d+)\/(\d+)$/);if(m){var d=+m[4];if(!d)return NaN;return(m[1]?-1:1)*((m[2]?+m[2]:0)+(+m[3])/d)}return /^-?\d*\.?\d+$/.test(s)?+s:NaN}
+function nf(x){return String(+x.toFixed(3))}
+function bf(x,u){if(!isFinite(x))return"–";if(u==="mm")return(+x.toFixed(1))+" mm";var s=x<0?"-":"",a=Math.abs(x),n=Math.round(a*8),w=Math.floor(n/8),r=n%8,fr="";if(r){var g=r,dn=8;while(g%2===0){g/=2;dn/=2}fr=g+"/"+dn}
+  var t=s+(w||!fr?w:"")+(w&&fr?" ":"")+fr+'"';return fr?t+" ("+nf(a)+")":t}
+function bdTriple(q,ch){
+  var v=q.v,L=q.lock,all=["rise","ang","len"],ot=all.filter(function(x){return x!==ch}),u=ot.filter(function(x){return !L[x]}),t;
+  if(!u.length){var R0=bp(v.rise),A0=bp(v.ang),L0=bp(v.len),rv;if(ch==="len")rv=R0/Math.sin(A0*BR);else if(ch==="rise")rv=L0*Math.sin(A0*BR);else rv=R0<=L0?Math.asin(R0/L0)/BR:NaN;var mg0={msg:"The other two values are locked, so this one is held. Unlock one to change it."};if(isFinite(rv)){v[ch]=nf(rv);mg0.set=ch;mg0.val=v[ch]}return mg0}
+  t=u.length===2?(ch==="len"?"rise":"len"):u[0];
+  var R=bp(v.rise),A=bp(v.ang),Ln=bp(v.len),sA=Math.sin(A*BR),out;
+  if(t==="len"){if(!(R>0)||!(A>0&&A<90))return{};out=R/sA}
+  else if(t==="rise"){if(!(Ln>0)||!(A>0&&A<90))return{};out=Ln*sA}
+  else{if(!(R>0)||!(Ln>0))return{};if(R>Ln)return{msg:"Spacing must be at least as long as the rise."};out=Math.asin(R/Ln)/BR}
+  v[t]=nf(out);return{set:t,val:v[t]}}
+function bdFillet(pts,R,st){
+  var out=[pts[0]],k,a,b,c,v1,v2,l1,l2,co,ph,t,rr,p1,p2,bs,bl,cx,cy,a1,a2,da,n,j,last=pts[0];
+  var line=function(p){var dx=p[0]-last[0],dy=p[1]-last[1],d=Math.sqrt(dx*dx+dy*dy),m=Math.max(1,Math.ceil(d/st)),i2;for(i2=1;i2<=m;i2++)out.push([last[0]+dx*i2/m,last[1]+dy*i2/m]);last=p};
+  for(k=1;k<pts.length-1;k++){
+    a=pts[k-1];b=pts[k];c=pts[k+1];v1=[a[0]-b[0],a[1]-b[1]];v2=[c[0]-b[0],c[1]-b[1]];l1=Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]);l2=Math.sqrt(v2[0]*v2[0]+v2[1]*v2[1]);
+    co=(v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2);ph=Math.PI-Math.acos(Math.max(-1,Math.min(1,co)));
+    if(ph<.001)continue;
+    t=Math.min(R*Math.tan(ph/2),l1*.49,l2*.49);rr=t/Math.tan(ph/2);
+    p1=[b[0]+v1[0]/l1*t,b[1]+v1[1]/l1*t];p2=[b[0]+v2[0]/l2*t,b[1]+v2[1]/l2*t];
+    bs=[v1[0]/l1+v2[0]/l2,v1[1]/l1+v2[1]/l2];bl=Math.sqrt(bs[0]*bs[0]+bs[1]*bs[1]);
+    cx=b[0]+bs[0]/bl*rr/Math.cos(ph/2);cy=b[1]+bs[1]/bl*rr/Math.cos(ph/2);
+    line(p1);a1=Math.atan2(p1[1]-cy,p1[0]-cx);a2=Math.atan2(p2[1]-cy,p2[0]-cx);da=a2-a1;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    n=Math.max(2,Math.ceil(Math.abs(da)*rr/st));for(j=1;j<=n;j++)out.push([cx+rr*Math.cos(a1+da*j/n),cy+rr*Math.sin(a1+da*j/n)]);last=p2}
+  line(pts[pts.length-1]);return out}
+function bdR(q){var k=q.u==="mm"?25.4:1;return(BTU[q.v.sz]-BOD[q.v.sz]/2)*k}
+function bdExA(q,A){var Rr=bdR(q);return Rr*A*BR-2*Rr*Math.tan(A*BR/2)}
+function bdF(q,A,D){return D+bdExA(q,A)+bdR(q)*A*BR}
+function bdEbRefresh(q){
+  var v=q.v,A=bp(v.ang),D=bp(v.len),e=bp(v.end);if(!(isFinite(A)&&isFinite(D)&&isFinite(e)))return;
+  var f=bdF(q,A,D),eb=e+f;
+  if(q.lock.eb&&isFinite(bp(v.eb))){if(Math.abs(eb-bp(v.eb))>.002){var ne=bp(v.eb)-f;if(ne>0)v.end=nf(ne);else{q.lock.eb=false;v.eb=nf(eb)}}}
+  else v.eb=nf(eb)}
+function bdBack(q){
+  var v=q.v,L=q.lock,e=bp(v.end),eb=bp(v.eb),R=bp(v.rise),A=bp(v.ang),D=bp(v.len),tg=eb-e,Rr=bdR(q);
+  if(!(isFinite(e)&&isFinite(eb)&&isFinite(A)&&isFinite(D)&&isFinite(R)))return{};
+  var bis=function(g){var prev=g(1),a1,cur,lo,hi,mm,it;for(a1=1.5;a1<=89;a1+=.5){cur=g(a1);if(prev*cur<=0){lo=a1-.5;hi=a1;for(it=0;it<40;it++){mm=(lo+hi)/2;if(g(lo)*g(mm)<=0)hi=mm;else lo=mm}return(lo+hi)/2}prev=cur}return NaN};
+  if(!L.len&&!L.rise){var nd=tg-bdExA(q,A)-Rr*A*BR;if(!(nd>0))return{msg:"That distance is too short for this angle."};v.len=nf(nd);v.rise=nf(nd*Math.sin(A*BR));return{}}
+  if(!L.len&&!L.ang){var na=bis(function(a){return R/Math.sin(a*BR)+bdExA(q,a)+Rr*a*BR-tg});if(!isFinite(na))return{msg:"No angle gives that distance with this rise."};v.ang=nf(na);v.len=nf(R/Math.sin(na*BR));return{}}
+  if(L.len&&!L.rise&&!L.ang){var n2=bis(function(a){return D+bdExA(q,a)+Rr*a*BR-tg});if(!isFinite(n2))return{msg:"No angle gives that distance with this spacing."};v.ang=nf(n2);v.rise=nf(D*Math.sin(n2*BR));return{}}
+  return{msg:"Rise, angle and spacing are locked, so this distance can't change. Unlock one."}}
+function bdSolve(q,ch,old){
+  var v=q.v,L=q.lock,out={msg:""},A,D,e,eb,f,ot;
+  if(ch==="end"||ch==="eb"){
+    ot=ch==="end"?"eb":"end";
+    if(!L[ot]){A=bp(v.ang);D=bp(v.len);e=bp(v.end);eb=bp(v.eb);
+      if(isFinite(A)&&isFinite(D)){f=bdF(q,A,D);
+        if(ot==="eb"){if(isFinite(e))v.eb=nf(e+f)}
+        else if(isFinite(eb)){if(eb-f>0)v.end=nf(eb-f);else out.msg="That would put the first mark at zero or below."}}}
+    else{var b=bdBack(q);if(b.msg){out.msg=b.msg;v[ch]=old;out.rev=true}}
+    return out}
+  if(L.end&&L.eb){out.msg="The first mark and the end of bend 2 are both locked, so rise, angle and spacing can't change. Unlock one.";v[ch]=old;out.rev=true;return out}
+  var tr=bdTriple(q,ch);out.msg=tr.msg||"";out.set=tr.set;
+  if(tr.msg)return out;
+  A=bp(v.ang);D=bp(v.len);e=bp(v.end);eb=bp(v.eb);
+  if(!(isFinite(A)&&isFinite(D)))return out;
+  f=bdF(q,A,D);
+  if(!L.eb){if(isFinite(e))v.eb=nf(e+f)}
+  else if(!L.end&&isFinite(eb)){if(eb-f>0)v.end=nf(eb-f);else out.msg="That would put the first mark at zero or below."}
+  return out}
+/* 4-point saddle: the distance from the first mark to the end of bend 2 is an offset with rise = peak height, so the same locks as the offset work. */
+function bdH4(q){var v=q.v,sz=bp(v.size),clr=bp(v.clr),c=bp(v.cpos),sH=bp(v.sh);return v.kind==="r"?(v.cdir==="o"?c:-c)+sz/2+clr:sH+clr}
+function s4Solve(q,ch,old){
+  var v=q.v,L=q.lock,m3=q.mode==="s3",hk=q.mode==="h",K=hk?"hk":m3?"ctr":"eb4",AK=hk?"ov":"sa",amax=hk?60:m3?45:89,out={msg:""},H=hk?1:bdH4(q),A=bp(v[AK]),e=bp(v.end),eb=bp(v[K]),f,F,a2,lab=hk?"corner edge":m3?"centre of the obstruction":"end of bend 2";
+  if(ch===K)ch="K";if(ch===AK)ch="sa";
+  if(!(H>0))return out;
+  if(hk)f=function(a){var R=bdR(q),od=BOD[v.sz]*(q.u==="mm"?25.4:1),x=a*BR,dg=(2*R*Math.cos(x)-R-od/2)/Math.sin(x);return dg>=0?R+2*R*Math.sin(x)+dg*Math.cos(x)-od/2:NaN};
+  else if(m3)f=function(a){var r2=bdCalc({u:q.u,lock:q.lock,mode:"s3",v:Object.assign({},v,{sa:String(a)})});return r2.ok?r2.g.sf-e:NaN};
+  else f=function(a){return bdF(q,a,H/Math.sin(a*BR))};
+  var okA=function(a){return a>0&&a<=amax&&(m3||a<90)};
+  var solveAng=function(tg){var g=function(a){return f(a)-tg},st=m3?3:.5,plo=1,prev=g(1),a1,cur,lo,hi,mm,it;for(a1=1+st;plo<amax;a1+=st){a1=Math.min(a1,amax);cur=g(a1);if(prev*cur<=0){lo=plo;hi=a1;for(it=0;it<24;it++){mm=(lo+hi)/2;if(g(lo)*g(mm)<=0)hi=mm;else lo=mm}return(lo+hi)/2}prev=cur;plo=a1}return NaN};
+  var fitAng=function(){var tg=eb-e;if(!(tg>0)){out.msg="The "+lab+" must be past the first mark.";return false}
+    a2=solveAng(tg);
+    if(isFinite(a2)&&Math.abs(f(a2)-tg)>.02){out.msg="That distance falls in the small gap between the shop rule and the exact spacing at 22.5°. Set Mark spacing to Exact.";return false}
+    if(!isFinite(a2)){var mn=1e9,a3;for(a3=1;a3<=amax;a3+=1){var fv=f(a3);if(isFinite(fv))mn=Math.min(mn,fv)}out.msg=tg<mn?"Too close: over this obstruction the "+lab+" has to be at least "+bf(mn,q.u).replace(/ \(.*\)/,"")+" past the first mark (steepest angle).":"Too far: that would need a bend angle under 1°.";return false}
+    v[AK]=nf(a2);out.set=AK;return true};
+  var both=function(what){out.msg="The first mark, the angle and the "+lab+" are tied together: "+what+" Unlock one."};
+  if(ch==="sa"){
+    if(!(okA(A)&&isFinite(e)))return out;F=f(A);
+    if(!L[K]){v[K]=nf(e+F)}
+    else if(!L.end&&isFinite(eb)){if(eb-F>0)v.end=nf(eb-F);else out.msg="That would put the first mark at zero or below."}
+    else both("the "+lab+" and the first mark are both locked, so the angle can't change.");
+    return out}
+  if(ch==="end"){
+    if(!isFinite(e))return out;
+    if(!L[K]){if(okA(A))v[K]=nf(e+f(A))}
+    else if(!L[AK]&&isFinite(eb)){fitAng()}
+    else both("the "+lab+" and the angle are both locked, so the first mark can't change.");
+    return out}
+  if(ch==="K"){
+    if(!isFinite(eb))return out;
+    if(hk&&!L.end&&okA(A)){F=f(A);if(eb-F>0)v.end=nf(eb-F);else out.msg="That would put the first mark at zero or below."}
+    else if(!L[AK]&&isFinite(e)){fitAng()}
+    else if(!L.end&&okA(A)){F=f(A);if(eb-F>0)v.end=nf(eb-F);else out.msg="That would put the first mark at zero or below."}
+    else both("the first mark and the angle are both locked, so the "+lab+" can't change.");
+    return out}
+  /* obstruction, size or spacing method changed */
+  if(!(okA(A)&&isFinite(e)))return out;
+  if(L[K]&&isFinite(eb)){
+    if(!L[AK]){fitAng()}
+    else if(!L.end){F=f(A);if(eb-F>0)v.end=nf(eb-F);else out.msg="That would put the first mark at zero or below."}
+    else out.msg="The first mark, the angle and the "+lab+" are all locked, so the new obstruction can't be fitted. Unlock one."}
+  else v[K]=nf(e+f(A));
+  return out}
+function bdCalc(q){
+  var v=q.v,m=q.mode,u=q.u,r={marks:[],stats:[],warn:[],ok:true},R,A,H,D,W,C,S;
+  var need=function(){for(var k=0;k<arguments.length;k++)if(!isFinite(bp(v[arguments[k]]))){r.ok=false;r.err="Fill in all the values.";return false}return true};
+  var bendsTxt=function(deg){return deg+"° of bend. A run between pull points can have at most 360° total (Rule 12-942)."};
+  var odD=BOD[v.sz]*(u==="mm"?25.4:1),Rr0=BTU[v.sz]*(u==="mm"?25.4:1)-odD/2,tn=function(th){return Rr0*Math.tan(th*BR/2)},ex=function(th){return Rr0*th*BR-2*tn(th)};
+  var AS=function(sp,a){var out=[],cum=0,k;for(k=0;k<sp.length;k++){out.push(sp[k]-tn(a[k])+cum);cum+=ex(a[k])}return{m:out,cum:cum}};
+  var RADN=" Marks are where each bend starts.";
+  if(m==="h"){
+    if(!need("ov","end"))return r;
+    var ku=u==="mm"?25.4:1,od=BOD[v.sz]*ku,Rr=Rr0,xo=bp(v.ov),P=bp(v.end),xr=xo*BR,dg;
+    if(!(Rr>0&&xo>0&&xo<=60&&P>0)){r.ok=false;r.err="Enter an extra angle from above 0° to 60° and a first mark above zero.";return r}
+    dg=(2*Rr*Math.cos(xr)-Rr-od/2)/Math.sin(xr);
+    if(!(dg>=0)){r.ok=false;r.err="Not enough extra angle to bring the run down onto the surface. Increase the extra angle.";return r}
+    var y0=0,dev=0,m1=P,m2=m1+Rr*xo*BR+dg,hx=Rr+2*Rr*Math.sin(xr)+dg*Math.cos(xr)-od/2;
+    r.g={od:od,R:Rr,x:xo,d:dg,P:P,y0:y0,dev:dev,ku:ku};
+    r.marks=[["Mark 1",m1,"small bend starts, "+xo+"° (the offset)"],["Mark 2",m2,"main bend starts, "+(90+xo)+"° around the corner"]];
+    r.g.eb=m2+Rr*(90+xo)*BR;r.g.K=P+hx;r.g.hx=hx;r.stats=[["Pipe end to corner edge",P+hx],["Straight between bends",dg]];
+    r.note="Tip: bend the large bend first (Mark 2, the one farther from the pipe end), then the small bend (Mark 1). "+bendsTxt(90+2*xo)}
+  if(m==="o"){
+    if(!need("rise","ang","len","end"))return r;
+    R=bp(v.rise);A=bp(v.ang);D=bp(v.len);
+    if(!(R>0&&A>0&&A<90&&D>0)){r.ok=false;r.err="Rise > 0 and angle between 0° and 90°.";return r}
+    if(!(bp(v.end)>0)){r.ok=false;r.err="The first mark must be above zero.";return r}
+    var e=bp(v.end),as=AS([0,D],[A,A]),msp=as.m[1]-as.m[0],sh=R*Math.tan(A*BR/2)+as.cum;
+    r.g={R:R,A:A,D:D,e:e,rad:Rr0};r.sh=sh;
+    r.marks=[["Mark 1",e,"first bend starts, "+A+"°"],["Mark 2",e+msp,"second bend starts, "+A+"° the other way"]];
+    r.g.eb=e+msp+Rr0*A*BR;r.stats=[["Pipe end to end of bend 2",r.g.eb],["Shrink",sh]];
+    if(A>60)r.warn.push("Bends steeper than 60° are hard to pull wire through and to get out of the bender.");
+    r.note=bendsTxt(2*A)+RADN;return r}
+  if(m==="s3"||m==="s4"){
+    var rnd=v.kind==="r";
+    if(!need("size","end","clr",rnd?"cpos":"sh"))return r;
+    var sz=bp(v.size),clr=bp(v.clr),c=bp(v.cpos),sH=bp(v.sh);C=0;
+    if(rnd){var cc=v.cdir==="o"?c:-c;H=cc+sz/2+clr;W=sz}else{H=sH+clr;W=sz}
+    if(!(H>0)){r.ok=false;r.err="The obstruction does not stick out past the wall, so no saddle is needed.";return r}
+    var th=bp(v.sa);if(m==="s4"&&!(th>0&&th<90)){r.ok=false;r.err="Angle must be above 0° and below 90°.";return r}if(m==="s3"&&!(th>0&&th<=45)){r.ok=false;r.err="The outer bend angle must be above 0° and at most 45°. The centre bend is double.";return r}
+    var kS=u==="mm"?25.4:1,odS=BOD[v.sz]*kS,H0=H,cy0=rnd?(v.cdir==="o"?c:-c):0;
+    var legOf=function(h){return(m==="s3"&&v.meth==="s"&&th===22.5)?2.5*h:h/Math.sin(th*BR)};
+    var marg=function(h){var D2=legOf(h),run=D2*Math.cos(th*BR),rise=D2*Math.sin(th*BR),y0=odS/2,tl=Math.max(2*D2,W)+2*Rr0,hw=m==="s4"?W/2+tn(th):0,pts,dn,best=1e9,k,p,d;
+      pts=m==="s3"?[[-run-tl,y0],[-run,y0],[0,y0+rise],[run,y0],[run+tl,y0]]:[[-hw-run-tl,y0],[-hw-run,y0],[-hw,y0+rise],[hw,y0+rise],[hw+run,y0],[hw+run+tl,y0]];
+      dn=bdFillet(pts,Rr0,.03*kS);
+      for(k=0;k<dn.length;k++){p=dn[k];d=rnd?Math.sqrt(p[0]*p[0]+(p[1]-cy0)*(p[1]-cy0))-sz/2:Math.sqrt(Math.pow(Math.max(Math.abs(p[0])-W/2,0),2)+Math.pow(Math.max(p[1]-sH,0),2));if(d<best)best=d}
+      return best-(odS/2+clr)};
+    var Hs=H0;
+    if(m==="s3"&&marg(Hs)<0){var lo=Hs,hi=Hs,it=0;while(marg(hi)<0&&it<80){lo=hi;hi=hi*1.06+.02*kS;it++}
+      if(marg(hi)<0){r.ok=false;r.err="Could not find a peak height that clears this obstruction.";return r}
+      for(it=0;it<30;it++){var mid=(lo+hi)/2;if(marg(mid)<0)lo=mid;else hi=mid}Hs=hi}
+    H=Hs;var raised=H-H0;
+    r.g={od:odS,rise:legOf(H)*Math.sin(th*BR),rad:Rr0,rnd:rnd,sz:sz,W:W,H:H,C:C,th:th,clr:clr,cc:rnd?(v.cdir==="o"?c:-c):0,sH:sH};
+    if(m==="s3"){
+      th=bp(v.sa);var exct=H/Math.sin(th*BR),shop=th===22.5?2.5*H:exct;D=v.meth==="s"?shop:exct;
+      var as3=AS([C-D,C,C+D],[th,2*th,th]),sf3=bp(v.end)-as3.m[0],sh3=2*D*(1-Math.cos(th*BR))+as3.cum;r.g.D=D;r.g.th=th;r.sh=sh3;
+      r.marks=[["Mark 1",as3.m[0]+sf3,"outer bend starts, "+th+"°"],["Mark 2",as3.m[1]+sf3,"centre bend starts, "+2*th+"°"],["Mark 3",as3.m[2]+sf3,"outer bend starts, "+th+"°"]];
+      r.g.sf=sf3;r.stats=[["Peak height",H],["Pipe end to obstruction centre",sf3],["Shrink",sh3]];
+      if(!rnd&&W>H)r.warn.push("This obstruction is wider than it is tall. A 4-point saddle will sit flatter over it.");
+      r.note=(raised>.0625*kS?"Peak raised from "+bf(H0,u).replace(/ \(.*\)/,"")+" to "+bf(H,u).replace(/ \(.*\)/,"")+" so the rounded pipe clears the obstruction. ":"")+bendsTxt(4*th)+RADN+(v.meth==="s"&&th===22.5?" Shop rule uses 2.5 × height; exact is "+(+(1/Math.sin(th*BR)).toFixed(3))+" ×.":"")}
+    else{
+      S=H/Math.sin(th*BR);var t4=tn(th);r.g.t=t4;var as4=AS([C-W/2-t4-S,C-W/2-t4,C+W/2+t4,C+W/2+t4+S],[th,th,th,th]),sf4=bp(v.end)-as4.m[0],sh4=2*S*(1-Math.cos(th*BR))+as4.cum;r.g.S=S;r.sh=sh4;
+      r.marks=[["Mark 1",as4.m[0]+sf4,"bend "+th+"° up starts"],["Mark 2",as4.m[1]+sf4,"bend "+th+"° down starts"],["Mark 3",as4.m[2]+sf4,"bend "+th+"° down starts"],["Mark 4",as4.m[3]+sf4,"bend "+th+"° up starts"]];
+      r.g.eb=as4.m[1]+sf4+Rr0*th*BR;r.g.sf=sf4;r.stats=[["Peak height",H],["Pipe end to end of bend 2",r.g.eb],["Shrink",sh4]];
+      r.note=(raised>.0625*kS?"Peak raised from "+bf(H0,u).replace(/ \(.*\)/,"")+" to "+bf(H,u).replace(/ \(.*\)/,"")+" so the rounded pipe clears the obstruction. ":"")+bendsTxt(4*th)+RADN}
+    return r}
+  if(m==="u"){
+    if(!need("h"))return r;var hh=bp(v.h),od3=BOD[v.sz]*(u==="mm"?25.4:1),tu=Rr0+od3/2;
+    if(!(hh>tu)){r.ok=false;r.err="The stub must be taller than the take-up ("+bf(tu,u)+").";return r}
+    r.g={h:hh,tu:tu};r.marks=[["Mark",hh-tu,"bend starts here, line it up with the bender’s arrow"]];r.stats=[["Take-up",tu],["Stub height",hh]];
+    r.note="90° of bend. Take-up is the bender radius plus half the pipe diameter.";return r}
+  if(m==="r"){
+    if(!need("rise","roll","ang","end"))return r;R=bp(v.rise);var ro=bp(v.roll);A=bp(v.ang);
+    if(!(R>=0&&ro>=0&&R+ro>0&&A>0&&A<90)){r.ok=false;r.err="Enter a rise and roll, and an angle between 0° and 90°.";return r}
+    var T=Math.sqrt(R*R+ro*ro);D=T/Math.sin(A*BR);var e2=bp(v.end),as5=AS([0,D],[A,A]),shr=T*Math.tan(A*BR/2)+as5.cum,rot=Math.atan2(ro,R)/BR;
+    r.g={R:R,ro:ro,T:T,A:A,D:D,rot:rot,rad:Rr0};r.sh=shr;
+    r.marks=[["Mark 1",e2,"first bend starts, "+A+"°"],["Mark 2",e2+as5.m[1]-as5.m[0],"second bend starts, "+A+"°"]];
+    r.g.eb=e2+as5.m[1]-as5.m[0]+Rr0*A*BR;r.stats=[["True offset",T],["Pipe end to end of bend 2",r.g.eb],["Shrink",shr]];r.rot=rot;
+    r.note=bendsTxt(2*A)+RADN;return r}
+  return r}
+/* ---- drawing ---- */
+function bdSvg(q,r){
+  var W=340,Hh=200,u=q.u,m=q.mode,g=r.g,o='',pw=9,L=function(x){return bf(x,u).replace(/ \(.*\)/,"")};
+  var T=function(x,y,t,a,c){return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(a||"middle")+'" class="bt'+(c?" "+c:"")+'">'+t+'</text>'};
+  var P=function(pts){return '<polyline class="bp" points="'+pts.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")+'"/>'};
+  var PWV=0;
+  var MS=function(a,b,c,rp){var v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]],l1=Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]),l2=Math.sqrt(v2[0]*v2[0]+v2[1]*v2[1]),co=(v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2),ph=Math.PI-Math.acos(Math.max(-1,Math.min(1,co))),t=ph<.001?0:Math.min(rp*Math.tan(ph/2),l1*.45,l2*.45);return[[b[0]+v1[0]/l1*t,b[1]+v1[1]/l1*t],[-v1[0]/l1,-v1[1]/l1]]};
+  var MK=function(p,d,pref,lab,hw){var n=[-d[1],d[0]];if(n[0]*pref[0]+n[1]*pref[1]<0)n=[-n[0],-n[1]];var e=hw+4,l=e+18,a=[p[0]-n[0]*e,p[1]-n[1]*e],b=[p[0]+n[0]*l,p[1]+n[1]*l];return'<line class="bk" x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'"/>'+T(b[0]+n[0]*(Math.abs(n[0])>.7?5:8),b[1]+n[1]*8+4.5,lab,n[0]>.7?"start":n[0]<-.7?"end":"m","bm")};
+  var ME=function(a,b,c,rp){var v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]],l1=Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]),l2=Math.sqrt(v2[0]*v2[0]+v2[1]*v2[1]),co=(v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2),ph=Math.PI-Math.acos(Math.max(-1,Math.min(1,co))),t=ph<.001?0:Math.min(rp*Math.tan(ph/2),l1*.45,l2*.45);return[b[0]+v2[0]/l2*t,b[1]+v2[1]/l2*t]};
+  var BM=function(a,b,c,rp){var v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]],l1=Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]),l2=Math.sqrt(v2[0]*v2[0]+v2[1]*v2[1]),co=(v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2),ph=Math.PI-Math.acos(Math.max(-1,Math.min(1,co)));if(ph<.001)return b;var t=Math.min(rp*Math.tan(ph/2),l1*.45,l2*.45),rr=t/Math.tan(ph/2),bs=[v1[0]/l1+v2[0]/l2,v1[1]/l1+v2[1]/l2],bl=Math.sqrt(bs[0]*bs[0]+bs[1]*bs[1]),dd=rr/Math.cos(ph/2)-rr;return[b[0]+bs[0]/bl*dd,b[1]+bs[1]/bl*dd]};
+  var PF=function(pts,rp){var d="M"+pts[0][0].toFixed(1)+" "+pts[0][1].toFixed(1),k,a,b,c,v1,v2,l1,l2,co,ph,t,rr,p1,p2,cr,e;for(k=1;k<pts.length-1;k++){a=pts[k-1];b=pts[k];c=pts[k+1];v1=[a[0]-b[0],a[1]-b[1]];v2=[c[0]-b[0],c[1]-b[1]];l1=Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]);l2=Math.sqrt(v2[0]*v2[0]+v2[1]*v2[1]);co=(v1[0]*v2[0]+v1[1]*v2[1])/(l1*l2);ph=Math.PI-Math.acos(Math.max(-1,Math.min(1,co)));if(ph<.001){d+=" L"+b[0].toFixed(1)+" "+b[1].toFixed(1);continue}t=Math.min(rp*Math.tan(ph/2),l1*.45,l2*.45);rr=t/Math.tan(ph/2);p1=[b[0]+v1[0]/l1*t,b[1]+v1[1]/l1*t];p2=[b[0]+v2[0]/l2*t,b[1]+v2[1]/l2*t];cr=v1[0]*v2[1]-v1[1]*v2[0];d+=" L"+p1[0].toFixed(1)+" "+p1[1].toFixed(1)+" A"+rr.toFixed(1)+" "+rr.toFixed(1)+" 0 0 "+(cr<0?1:0)+" "+p2[0].toFixed(1)+" "+p2[1].toFixed(1)}e=pts[pts.length-1];return'<path class="bp"'+(PWV?' style="stroke-width:'+PWV.toFixed(1)+'"':'')+' d="'+d+" L"+e[0].toFixed(1)+" "+e[1].toFixed(1)+'"/>'};
+  var dv=function(x,y1,y2,t,side){return '<line class="bl" x1="'+x+'" y1="'+y1+'" x2="'+x+'" y2="'+y2+'"/><line class="bl" x1="'+(x-4)+'" y1="'+y1+'" x2="'+(x+4)+'" y2="'+y1+'"/><line class="bl" x1="'+(x-4)+'" y1="'+y2+'" x2="'+(x+4)+'" y2="'+y2+'"/>'+T(x+(side||-7),(y1+y2)/2+4,t,side>0?"start":"end")};
+  var dh=function(x1,x2,y,t){return '<line class="bl" x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'"/><line class="bl" x1="'+x1+'" y1="'+(y-4)+'" x2="'+x1+'" y2="'+(y+4)+'"/><line class="bl" x1="'+x2+'" y1="'+(y-4)+'" x2="'+x2+'" y2="'+(y+4)+'"/>'+T((x1+x2)/2,y+13,t)};
+  var dh2=function(x1,x2,y,t){return'<line class="bl" x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'"/><line class="bl" x1="'+x1+'" y1="'+(y-4)+'" x2="'+x1+'" y2="'+(y+4)+'"/><line class="bl" x1="'+x2+'" y1="'+(y-4)+'" x2="'+x2+'" y2="'+(y+4)+'"/>'+T(x1+2,y+14,t,"start")};
+  var dot=function(x,y,n){return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="8" class="bd"/>'+T(x,y+3.5,n,"m","bw")};
+  if(!r.ok||!g)return '<svg viewBox="0 0 '+W+' '+Hh+'" class="bsvg"><text x="170" y="100" text-anchor="middle" class="bt">'+(r.err||"")+'</text></svg>';
+  if(m==="h"){
+    var pts=[[0,-(2.5*g.R+g.od)],[0,g.y0]],R=g.R,x=g.x*BR,ph=(90+g.x)*BR,k,b,p1,p2,cc,pw2;
+    for(k=1;k<=24;k++){var a2=ph*k/24;pts.push([R-R*Math.cos(a2),g.y0+R*Math.sin(a2)])}
+    p1=pts[pts.length-1];p2=[p1[0]+g.d*Math.cos(x),p1[1]-g.d*Math.sin(x)];pts.push(p2);cc=[p2[0]+R*Math.sin(x),p2[1]+R*Math.cos(x)];
+    for(k=1;k<=12;k++){b=x*k/12;pts.push([cc[0]+R*Math.sin(-x+b),cc[1]-R*Math.cos(-x+b)])}
+    var lp=pts[pts.length-1];pts.push([lp[0]+Math.max(g.P,g.od*2),lp[1]]);
+    var mnx=-g.od,mxx=pts[pts.length-1][0],mny=pts[0][1],mxy=Math.max.apply(null,pts.map(function(p){return p[1]}))+g.od,sc2=Math.min((W-112)/(mxx-mnx),(Hh-96)/(mxy-mny)),ox=24,oy=40+mxy*sc2,
+    X2=function(x3){return ox+(mxx-x3)*sc2},Y2=function(y3){return oy-y3*sc2},hl=-g.od/2-.125*g.ku,hr=hl+g.od+g.dev+.25*g.ku,ybot=Y2(mny);
+    pw2=Math.max(5,Math.min(16,g.od*sc2));
+    var fx=X2(0)-pw2/2-1,ty=Y2(0);
+    o+='<rect class="bwall" x="0" y="'+ty.toFixed(1)+'" width="'+fx.toFixed(1)+'" height="'+(Hh-ty).toFixed(1)+'"/><polyline class="bl" style="stroke-width:1.5" points="0,'+ty.toFixed(1)+' '+fx.toFixed(1)+','+ty.toFixed(1)+' '+fx.toFixed(1)+','+Hh+'"/>';
+    o+='<polyline class="bp" style="stroke-width:'+pw2.toFixed(1)+'" points="'+pts.map(function(p){return X2(p[0]).toFixed(1)+","+Y2(p[1]).toFixed(1)}).join(" ")+'"/>';
+    var dd2=[X2(p1[0])-X2(p2[0]),Y2(p1[1])-Y2(p2[1])],dl2=Math.sqrt(dd2[0]*dd2[0]+dd2[1]*dd2[1]);o+=MK([X2(lp[0]),Y2(lp[1])],[1,0],[0,-1],"1",pw2/2-10)+MK([X2(p1[0]),Y2(p1[1])],[dd2[0]/dl2,dd2[1]/dl2],[0,-1],"2",pw2/2);
+    var ex2=pts[pts.length-1],dy2=Y2(0)+42;o+=T(X2(ex2[0])+4,Y2(0)+16,"pipe end","start","bsm")+'<line class="bl" x1="'+X2(ex2[0]).toFixed(1)+'" y1="'+(Y2(0)+2)+'" x2="'+X2(ex2[0]).toFixed(1)+'" y2="'+(dy2+5)+'"/><line class="bl" x1="'+fx.toFixed(1)+'" y1="'+(dy2-5)+'" x2="'+fx.toFixed(1)+'" y2="'+(dy2+5)+'"/><line class="bl" x1="'+X2(ex2[0]).toFixed(1)+'" y1="'+dy2+'" x2="'+fx.toFixed(1)+'" y2="'+dy2+'"/>'+T(fx-6,dy2-6,"To corner: "+L(g.K),"end","bsm");
+    o+=T(fx-8,Y2(0)+72,"wall","end","bsm");
+    o+=T(X2(0)+16,Y2(0)+34,(90+g.x)+"° bend","start","ba")+T(X2(lp[0])-8,Y2(lp[1])-12,g.x+"° bend","end","ba");
+    }
+  if(m==="o"){
+    var run=g.D*Math.cos(g.A*BR),tl=Math.max(g.D*.4,g.R*.8),X=tl*2+run,s=Math.min((W-110)/X,(Hh-110)/g.R),x0=40,yb=Hh-64,
+    x1=x0+tl*s,x2=x1+run*s,xe=x0+X*s,yt=yb-g.R*s;
+    if(m==="h"){tl=Math.max(g.D*.25,g.R*.5);X=tl+run+g.D*.6;s=Math.min((W-110)/X,(Hh-110)/g.R);x1=x0+tl*s;x2=x1+run*s;xe=x0+X*s;yt=yb-g.R*s}
+    o+=PF([[x0,yb],[x1,yb],[x2,yt],[xe,yt]],g.rad*s);
+    if(m==="h")o+='<line class="bl" x1="'+x0+'" y1="'+(yb-14)+'" x2="'+x0+'" y2="'+(yb+14)+'"/>'+T(x0,yb-20,"pipe end");
+    var pa=[[x0,yb],[x1,yb],[x2,yt],[xe,yt]],d1=MS(pa[0],pa[1],pa[2],g.rad*s),d2=MS(pa[1],pa[2],pa[3],g.rad*s);o+=MK(d1[0],d1[1],[0,1],"1",4.5)+MK(d2[0],d2[1],[0,-1],"2",4.5);
+    o+='<line class="bl" stroke-dasharray="3 3" x1="'+x2+'" y1="'+yb+'" x2="'+(xe+6)+'" y2="'+yb+'"/>';
+    o+=dv(xe+10,yt,yb,"Rise "+L(g.R),1);
+    var ee=ME(pa[1],pa[2],pa[3],g.rad*s);o+='<line class="bl" stroke-dasharray="3 3" x1="'+ee[0].toFixed(1)+'" y1="'+ee[1].toFixed(1)+'" x2="'+ee[0].toFixed(1)+'" y2="'+(yb+46)+'"/>'+dh2(x0,ee[0],yb+46,"Pipe end to end of bend 2: "+L(g.eb));
+    o+=T(x1-40,yb-12,g.A+"°","m","ba");
+    if(m==="h")o+=dh(x0,x1,yb+40,"Tail "+L(g.e));
+    }
+  if(m==="s3"||m==="s4"){
+    var th=g.th,leg=m==="s3"?g.D:g.S,rl=leg*Math.cos(th*BR),tl2=Math.max(leg*.5,g.H),flat=m==="s4"?g.W+2*g.t:0,Xt=tl2*2+rl*2+flat,
+    s2=Math.min((W-130)/Xt,(Hh-100)/(g.H+(g.rnd?g.sz:g.sH)*0.15+g.H*.2)),xx0=14,wallY=Hh-52,pwv=Math.max(4,Math.min(14,g.od*s2)),yb2=wallY-pwv/2-.5,xa=xx0+tl2*s2,xb=xa+rl*s2,xc=xb+flat*s2,xd=xc+rl*s2,xe2=xx0+Xt*s2,yp=yb2-g.rise*s2,xm=(xb+xc)/2;PWV=pwv;
+    var ob,hobs=g.H-g.clr;
+    if(g.rnd)ob='<circle class="bo" cx="'+xm.toFixed(1)+'" cy="'+(wallY-g.cc*s2).toFixed(1)+'" r="'+(g.sz/2*s2).toFixed(1)+'"/>';
+    else ob='<rect class="bo" x="'+(xm-g.W/2*s2).toFixed(1)+'" y="'+(wallY-g.sH*s2).toFixed(1)+'" width="'+(g.W*s2).toFixed(1)+'" height="'+(g.sH*s2).toFixed(1)+'"/>';
+    o+=ob+'<rect class="bwall" x="0" y="'+wallY+'" width="'+W+'" height="'+(Hh-wallY)+'"/><line class="bl" x1="0" y1="'+wallY+'" x2="'+W+'" y2="'+wallY+'"/>'+T(W-8,wallY+14,"wall","end");
+    if(m==="s3"){o+=PF([[xx0,yb2],[xa,yb2],[xb,yp],[xb+rl*s2,yb2],[xe2,yb2]],g.rad*s2);PWV=0;
+      var q3=[[xx0,yb2],[xa,yb2],[xb,yp],[xb+rl*s2,yb2],[xe2,yb2]],e1=MS(q3[0],q3[1],q3[2],g.rad*s2),e2=MS(q3[1],q3[2],q3[3],g.rad*s2),e3=MS(q3[2],q3[3],q3[4],g.rad*s2);o+=MK(e1[0],e1[1],[0,-1],"1",pwv/2)+MK(e2[0],e2[1],[0,-1],"2",pwv/2)+MK(e3[0],e3[1],[0,-1],"3",pwv/2);xd=xb+rl*s2}
+    else{o+=PF([[xx0,yb2],[xa,yb2],[xb,yp],[xc,yp],[xd,yb2],[xe2,yb2]],g.rad*s2);PWV=0;var q4=[[xx0,yb2],[xa,yb2],[xb,yp],[xc,yp],[xd,yb2],[xe2,yb2]],f=[1,2,3,4].map(function(k){return MS(q4[k-1],q4[k],q4[k+1],g.rad*s2)});o+=f.map(function(z,i2){return MK(z[0],z[1],[0,-1],""+(i2+1),pwv/2)}).join("")}
+    if(m==="s3")o+='<line class="bl" stroke-dasharray="3 3" x1="'+xm+'" y1="'+(yp-14)+'" x2="'+xm+'" y2="'+wallY+'"/>';
+    o+=dv(xe2+4,yp,yb2,"Peak "+L(g.H),1);
+    if(g.rnd)o+=T(xm,wallY+14,"Ø "+L(g.sz)+(g.cc?(g.cc>0?" · out ":" · in ")+L(Math.abs(g.cc)):""),"m","bsm");else o+=T(xm,wallY+14,L(g.W)+" wide","m","bsm");
+    if(m==="s4"){var ee2=ME(q4[1],q4[2],q4[3],g.rad*s2);o+=dh2(xx0,ee2[0],wallY+30,"Pipe end to end of bend 2: "+L(g.eb))}
+    else o+=dh2(xx0,xm,wallY+30,"Pipe end to centre: "+L(g.sf));
+    o+=T((xa+xb)/2-12,(yb2+yp)/2-6,th+"°","end","ba")}
+  if(m==="u"){
+    o+='<path class="bp" d="M20 150 H90 A30 30 0 0 0 120 120 V30"/><line class="bl" x1="106" y1="30" x2="134" y2="30"/>'+T(144,34,"pipe end","start");
+    o+=''+MK([120,92],[0,-1],[-1,0],"Mark",9);
+    o+=dv(215,30,92,"Mark "+L(g.h-g.tu),1);
+    o+=dv(215,92,150,"Take-up "+L(g.tu),1);
+    o+=T(20,176,"not to scale","start","bsm")}
+  if(m==="r"){
+    var sc=Math.min(85/Math.max(g.ro,.01),95/Math.max(g.R,.01)),xs=66,ys=44,tw=Math.max(g.ro*sc,14),th2=Math.max(g.R*sc,14),yb3=ys+th2;
+    o+=T(120,16,"end-on view, looking down the run","m","bsm");
+    o+='<polygon class="bo" points="'+xs+","+yb3+" "+(xs+tw)+","+yb3+" "+(xs+tw)+","+ys+'"/>';
+    o+='<line class="bl" stroke-dasharray="3 3" x1="'+xs+'" y1="'+yb3+'" x2="'+(xs+tw)+'" y2="'+ys+'" style="stroke-width:2;stroke:var(--ac)"/>';
+    o+='<circle cx="'+xs+'" cy="'+yb3+'" r="7" class="bd"/><circle cx="'+(xs+tw)+'" cy="'+ys+'" r="7" class="bd"/>'+T(xs-4,yb3+22,"start","m","bsm")+T(xs+tw,ys-12,"end","m","bsm");
+    o+=dh(xs,xs+tw,yb3+34,"Roll "+L(g.ro))+dv(xs+tw+14,ys,yb3,"Rise "+L(g.R),1);
+    o+=T(xs+tw/2-12,(ys+yb3)/2-4,"True "+L(g.T),"end");
+    o+=T(232,60,"Make bend 1,","start")+T(232,76,"rotate the pipe","start")+T(232,92,(+g.rot.toFixed(1))+"\u00b0, then","start")+T(232,108,"make bend 2.","start");
+    o+=T(222,138,"To end of bend 2:","start")+T(222,154,L(g.eb),"start","ba")}
+  return '<svg viewBox="0 0 '+W+' '+Hh+'" class="bsvg" role="img" aria-label="Bend diagram">'+o+'</svg>'}
+/* ---- page ---- */
+function bdResults(q,r){
+  var u=q.u,h='';
+  if(!r.ok)return'<div class="card warn"><div class="lab">Check inputs</div><div class="why">'+r.err+'</div></div>';
+  h+='<div class="card"><div class="lab">Marks, measured from the pipe end</div>'+r.marks.map(function(k){return'<div class="bmk"><div>'+k[0]+'<small>'+k[2]+'</small></div><b>'+bf(k[1],u)+'</b></div>'}).join('')+'</div>';
+  h+='<div class="card"><div class="stats" style="margin:0">'+r.stats.map(function(k){return'<div>'+k[0]+'<b>'+bf(k[1],u)+'</b></div>'}).join('')+'</div>'+(r.rot!=null?'<div class="why">Rotate the pipe '+(+r.rot.toFixed(1))+'° between bends.</div>':'')+'<div class="why">'+(r.sh!=null?'Shrink is how much shorter the pipe gets: add it to the cut length, and mark every bend before you bend any.':'')+'</div></div>';
+  r.warn.forEach(function(w){h+='<div class="card warn"><div class="lab">Note</div><div class="why">'+w+'</div></div>'});
+  if(r.note)h+='<small class="n">'+r.note+'</small>';
+  return h}
+function bdField(q,key,label,opt){
+  opt=opt||{};var v=q.v[key],lk=opt.lock,on=q.lock[key];
+  return'<label class="vl" for="bd_'+key+'">'+label+'</label><div class="row" style="margin:0"><input id="bd_'+key+'" type="text" inputmode="decimal"'+(opt.num?'':' data-len="1"')+' autocomplete="off" value="'+String(v).replace(/"/g,"")+'">'+(lk?'<button class="lk'+(on?" on":"")+'" data-bd="lock" data-f="'+key+'" aria-pressed="'+(!!on)+'" aria-label="Lock '+label+'">'+(on?"🔒":"🔓")+'</button>':'')+'</div>'}
+function bdPage(){
+  var q=S.bd,m=q.mode,u=q.u,un=u==="mm"?"mm":"in",vb='',seg=function(f,a,cur){return'<div class="seg">'+a.map(function(o){return'<button data-bd="set" data-f="'+f+'" data-v="'+o[0]+'" class="'+(cur===o[0]?"on":"")+'">'+o[1]+'</button>'}).join('')+'</div>'};
+  var s4m="";if(m==="o")bdEbRefresh(q);if(m==="s3"||m==="s4"||m==="h")s4m=s4Solve(q,"refresh").msg||"";
+  var r=bdCalc(q),h='<h1>Pipe bending</h1><div id="bdv" class="pfv">'+bdSvg(q,r)+'</div>';
+  h+='<div class="seg" style="margin-bottom:6px">'+BMODES.slice(0,3).map(function(o){return'<button data-bd="mode" data-v="'+o[0]+'" class="'+(m===o[0]?"on":"")+'">'+o[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="seg">'+BMODES.slice(3).map(function(o){return'<button data-bd="mode" data-v="'+o[0]+'" class="'+(m===o[0]?"on":"")+'">'+o[1]+'</button>'}).join('')+'</div>';
+  h+='<label class="vl">Units</label>'+seg("u",[["in","Inches"],["mm","Millimetres"]],u);
+  h+='<label class="vl" for="bd_sz">Conduit size (EMT)</label><select id="bd_sz">'+["1/2","3/4","1","1-1/4","1-1/2","2"].map(function(k){return'<option value="'+k+'"'+(k===q.v.sz?" selected":"")+'>'+k+'"</option>'}).join('')+'</select>'+(m!=="u"?bdField(q,"end","Pipe end to first mark ("+un+")",(m==="o"||m==="s3"||m==="s4"||m==="h")?{lock:1}:null):"");
+  if(m==="h"){
+    h+=bdField(q,"ov","Extra angle past 90° (degrees)",{num:1,lock:1})+'<div class="seg" style="margin-top:6px">'+[10,22.5,30,45].map(function(a){return'<button data-bd="ov" data-v="'+a+'" class="'+(+bp(q.v.ov)===a?'on':'')+'">'+a+'°</button>'}).join('')+'</div>';
+    h+=bdField(q,"hk","Pipe end to corner edge ("+un+")",{lock:1})+'<div id="bdmsg" class="why">'+s4m+'</div><small class="n">Measure from the flat end of the pipe to the edge of the corner. Typing it locks it; tap the lock to release it. Set your first mark (the small bend) and the angle adjusts, or change the angle and the first mark moves. The straight between the bends is solved for you.</small>'}
+  if(m==="o"){
+    h+=bdField(q,"rise",m==="h"?"Hook depth (rise)":"Offset (rise) in "+un,{lock:1})+bdField(q,"ang","Bend angle (degrees)",{lock:1,num:1})+'<div class="seg" style="margin-top:6px">'+[10,22.5,30,45,60].map(function(a){return'<button data-bd="ang" data-v="'+a+'">'+a+'°</button>'}).join('')+'</div>'+bdField(q,"len","Spacing between bends in "+un,{lock:1})+bdField(q,"eb","Pipe end to end of bend 2 ("+un+")",{lock:1});
+    h+='<div id="bdmsg" class="why"></div>';
+    h+='<small class="n">Tap a lock to hold a value fixed. Change one number and the unlocked ones recalculate. With nothing locked, spacing follows the rise and angle, and the end of bend 2 follows the first mark.</small>'}
+  if(m==="s3"||m==="s4"){
+    h+='<label class="vl">Obstruction</label>'+seg("kind",[["r","Round"],["s","Square"]],q.v.kind);
+    if(q.v.kind==="r"){
+      h+=bdField(q,"size","Diameter ("+un+")")+'<label class="vl">Position</label>'+seg("cdir",[["o","Out from wall"],["i","Into wall"]],q.v.cdir)+bdField(q,"cpos",(q.v.cdir==="o"?"Centre out from the wall surface":"Centre set back into the wall")+" ("+un+")");
+      h+='<small class="n">0 means the centre is on the wall surface, so half of it sticks out. Use "out" for a pipe on strut, "in" for a column partly in the wall.</small>'}
+    else h+=bdField(q,"size","Width along the pipe ("+un+")")+bdField(q,"sh","Height out from the wall ("+un+")");
+    h+=bdField(q,"clr","Extra clearance ("+un+")")+'';
+    var saN=bp(q.v.sa),chipsA=m==="s3"?[[10,"10° + 20°"],[22.5,"22.5° + 45°"],[30,"30° + 60°"]]:[[10,"10°"],[22.5,"22.5°"],[30,"30°"],[45,"45°"]];
+    h+=bdField(q,"sa",m==="s3"?"Outer bend angle (degrees), centre bend is double":"Bend angle (degrees)",{lock:1,num:1})+'<div class="seg" style="margin-top:6px">'+chipsA.map(function(a){return'<button data-bd="sa" data-v="'+a[0]+'" class="'+(saN===a[0]?"on":"")+'">'+a[1]+'</button>'}).join('')+'</div>';
+    if(m==="s3"){h+='<label class="vl">Mark spacing</label>'+seg("meth",[["s","Shop rule"],["e","Exact"]],q.v.meth)+bdField(q,"ctr","Pipe end to centre of obstruction ("+un+")",{lock:1})+'<div id="bdmsg" class="why">'+s4m+'</div><small class="n">Type the distance from the pipe end to the centre of the obstruction, then set your first mark, and the angle adjusts to fit. Typing the centre distance locks it; tap the lock to release it. Change one number and the unlocked ones recalculate.</small>'}
+    if(m==="s4"){h+=bdField(q,"eb4","Pipe end to end of bend 2 ("+un+")",{lock:1})+'<div id="bdmsg" class="why">'+s4m+'</div><small class="n">Bend 2 ends at the near edge of the obstruction. Type the distance from the pipe end to that edge, then set your first mark, and the angle adjusts to fit. Typing the end of bend 2 locks it; tap the lock to release it. Change one number and the unlocked ones recalculate.</small>'}}
+  if(m==="u"){
+    h+=bdField(q,"h","Finished stub height ("+un+")");
+    h+='<small class="n">Take-up is worked out from the bender radius above.</small>'}
+  if(m==="r")h+=bdField(q,"rise","Rise (vertical) in "+un)+bdField(q,"roll","Roll (horizontal) in "+un)+bdField(q,"ang","Bend angle (degrees)",{num:1})+'<div class="seg" style="margin-top:6px">'+[10,22.5,30,45].map(function(a){return'<button data-bd="ang" data-v="'+a+'">'+a+'°</button>'}).join('')+'</div>';
+  h+='<div id="bdr" style="margin-top:14px">'+bdResults(q,r)+'</div>';
+  return h}
+function bdUpd(){var q=S.bd,r=bdCalc(q);$("bdv").innerHTML=bdSvg(q,r);$("bdr").innerHTML=bdResults(q,r)}
+function bdRerender(){var y=window.scrollY;render();window.scrollTo(0,y)}
+function bdToUnit(q,nu){var k=nu==="mm"?25.4:1/25.4;BLEN.forEach(function(f){var x=bp(q.v[f]);if(isFinite(x))q.v[f]=nf(x*k)});q.u=nu}
+/* Tapping a bending button must not pull focus off the box being edited: removing the fraction row on blur moves the layout and loses the tap. */
+$("v").addEventListener("mousedown",function(e){var b=e.target.closest("button");if(b&&b.dataset.bd&&S.type==="bd")e.preventDefault()});
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.bd||!S.bd||S.type!=="bd")return;
+  var q=S.bd,a=b.dataset.bd,f=b.dataset.f,x=b.dataset.v;
+  if(a==="ov"){var o2=q.v.ov;q.v.ov=x;if(q.mode==="h")s4Solve(q,"sa",o2)}
+  if(a==="sa"){var o1=q.v.sa;q.v.sa=x;if(q.mode==="s3"||q.mode==="s4")s4Solve(q,"sa",o1)}
+  if(a==="mode"){if(q.mode==="s3")q.k3=q.v.kind;if(q.mode==="s4")q.k4=q.v.kind;q.mode=x;q.lock={};if(x==="s3")q.v.kind=q.k3||"r";if(x==="s4")q.v.kind=q.k4||"s";if(x==="s4"&&q.v.sa==="22.5"&&!q.s4)q.v.sa="30",q.s4=1;if(x==="s3"&&bp(q.v.sa)>45)q.v.sa="22.5"}
+  if(a==="lock")q.lock[f]=!q.lock[f];
+  if(a==="ang"){var o0=q.v.ang;q.v.ang=x;bdSolve(q,"ang",o0)}
+  if(a==="set"){if(f==="u"){if(x!==q.u)bdToUnit(q,x)}else{q.v[f]=x}}
+  bdRerender()});
+$("v").addEventListener("input",function(e){
+  var t=e.target,q=S.bd;if(!q||S.type!=="bd"||!t.id||t.id.indexOf("bd_")!==0)return;
+  var k=t.id.slice(3),old=q.v[k];q.v[k]=t.value;
+  if(q.mode==="o"&&["rise","ang","len","end","eb"].indexOf(k)>=0){
+    var r=bdSolve(q,k,old),mg=$("bdmsg");if(mg)mg.textContent=r.msg||"";
+    ["rise","ang","len","end","eb"].forEach(function(f2){if((f2!==k||r.rev||r.set===k)&&$("bd_"+f2))$("bd_"+f2).value=q.v[f2]})}
+  if(q.mode==="s4"||q.mode==="s3"||q.mode==="h"){
+    var KK=q.mode==="h"?"hk":q.mode==="s3"?"ctr":"eb4",AA=q.mode==="h"?"ov":"sa";
+    if(k===KK&&!q.lock[KK]&&String(t.value).trim()!==""){q.lock[KK]=true;var lb=document.querySelector('[data-bd="lock"][data-f="'+KK+'"]');if(lb){lb.classList.add("on");lb.setAttribute("aria-pressed","true");lb.textContent="🔒"}}
+    var r4=s4Solve(q,["end",KK,AA].indexOf(k)>=0?k:"refresh",old),mg4=$("bdmsg");if(mg4)mg4.textContent=r4.msg||"";
+    ["end",KK,AA].forEach(function(f2){if((f2!==k||r4.rev||r4.set===k)&&$("bd_"+f2))$("bd_"+f2).value=q.v[f2]})}
+  [].forEach.call(document.querySelectorAll('[data-bd="sa"],[data-bd="ov"]'),function(b2){b2.classList.toggle("on",+b2.dataset.v===bp(q.v[b2.dataset.bd]))});
+  bdUpd()});
+$("v").addEventListener("change",function(e){
+  var t=e.target,q=S.bd;if(!q||S.type!=="bd"||t.id!=="bd_sz")return;
+  q.v.sz=t.value;var tu=BTU[t.value],kk=q.u==="mm"?25.4:1;q.v.tu=nf(tu*kk);q.v.rad=nf((tu-BOD[t.value]/2)*kk);q.v.end=nf((t.value==="2"?12:(t.value==="1"||t.value==="1-1/4"||t.value==="1-1/2")?8:6)*kk);bdRerender()});
+/* Length boxes use the number pad. Since the pad has no "/" key, a row of eighths appears under the box being edited and adds the fraction ("6" + 1/2 -> "6 1/2"). */
+var BDX=null;
+$("v").addEventListener("focusin",function(e){
+  var t=e.target,o=document.getElementById("bdfr");if(o)o.remove();BDX=null;
+  if(S.type!=="bd"||!t.dataset||t.dataset.len!=="1")return;
+  BDX=t;var d=document.createElement("div");d.id="bdfr";d.className="frb";
+  d.innerHTML=["1/8","1/4","3/8","1/2","5/8","3/4","7/8"].map(function(x){return '<button type="button" data-fr="'+x+'">'+x+'</button>'}).join("");
+  t.parentNode.parentNode.insertBefore(d,t.parentNode.nextSibling)});
+$("v").addEventListener("mousedown",function(e){if(e.target.closest("[data-fr]"))e.preventDefault()});
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.fr||!BDX)return;
+  var v=BDX.value.replace(/\s*\d+\/\d+\s*$/,"").trim();if(v.indexOf(".")>=0)v=v.split(".")[0];
+  BDX.value=(v?v+" ":"")+b.dataset.fr;BDX.dispatchEvent(new Event("input",{bubbles:true}))});
+/* ===== Shared helper for <option> tags ===== */
+function so(v,t,c){return '<option value="'+v+'"'+(String(v)===String(c)?' selected':'')+'>'+t+'</option>'}
+/* ===== Box fill: Rule 12-3034, Tables 22 and 23 =====
+   Table 23 (count method) applies to a listed box holding one conductor size. Anything else uses Table 22 (volume method).
+   Reductions from 12-3034(2): a fixture stud or hickey = 1 conductor, a pair of wire connectors with insulating caps = 1,
+   a flush device on a single strap = 2 (all of the largest size). A device deeper than 25.4 mm takes 32 mL per cm of depth (3). */
+var V22={14:24.6,12:28.7,10:36.9,8:45.1,6:73.7},BXS=[14,12,10,8,6],BXC={14:'#60a5fa',12:'#34d399',10:'#fbbf24',8:'#a78bfa',6:'#f472b6'};
+var BXG={Octagonal:'Octagonal',Square:'Square',Round:'Round',Device:'Device (switch or receptacle box)',Masonry:'Masonry (per gang)',FS:'FS (cast, shallow)',FD:'FD (cast, deep)'};
+var BOXES=[
+['Octagonal','4 × 1-1/2',245,[10,8,6,5,3],'15'],['Octagonal','4 × 2-1/8',344,[14,12,9,7,4],'21'],
+['Square','4 × 1-1/2',344,[14,12,9,7,4],'21'],['Square','4 × 2-1/8',491,[20,17,13,10,6],'30'],['Square','4-11/16 × 1-1/2',491,[20,17,13,10,6],'30'],['Square','4-11/16 × 2-1/8',688,[28,24,18,15,9],'42'],
+['Round','4 × 1/2',81,[3,2,2,1,1],'5'],
+['Device','3 × 2 × 1-1/2',131,[5,4,3,2,1],'8'],['Device','3 × 2 × 2',163,[6,5,4,3,2],'10'],['Device','3 × 2 × 2-1/4',163,[6,5,4,3,2],'10'],['Device','3 × 2 × 2-1/2',204,[8,7,5,4,2],'12.5'],['Device','3 × 2 × 3',245,[10,8,6,5,3],'15'],['Device','4 × 2 × 1-1/2',147,[6,5,4,3,2],'9'],['Device','4 × 2-1/8 × 1-7/8',229,[9,8,6,5,3],'14'],['Device','4 × 2-3/8 × 1-7/8',262,[10,9,7,5,3],'16'],
+['Masonry','3-3/4 × 2 × 2-1/2',229,[9,8,6,5,3],'14'],['Masonry','3-3/4 × 2 × 3-1/2',344,[14,12,9,7,4],'21'],['Masonry','4 × 2-1/4 × 2-3/8',331,[13,11,9,7,4],'20.25'],['Masonry','4 × 2-1/4 × 3-3/8',364,[14,12,9,8,4],'22.25'],
+['FS','1 gang',229,[9,8,6,5,3],'14'],['FS','1 gang tandem',557,[22,19,15,12,7],'34'],['FS','2 gang',426,[17,14,11,9,5],'26'],['FS','3 gang',671,[27,23,18,14,9],'41'],['FS','4 gang',917,[37,32,24,20,12],'56'],
+['FD','1 gang',368,[15,12,10,8,5],'22.5'],['FD','2 gang',671,[27,23,18,14,9],'41'],['FD','3 gang',983,[40,34,26,21,13],'60'],['FD','4 gang',1392,[56,48,37,30,18],'85']];
+function bxDef(){return {box:'2',gangs:'1',other:'',vu:'ml',ring:'',n:{14:'0',12:'0',10:'0',8:'0',6:'0'},stud:'0',conn:'0',dev:'0',dd:'',csz:''}}
+function bxCalc(q){
+  var B=q.box==='x'?null:BOXES[+q.box],g=B&&B[0]==='Masonry'?Math.max(1,Math.floor(+q.gangs)||1):1,vu=q.vu==='in'?16.387:1;
+  var box=B?B[2]*g:(+q.other||0)*vu,ring=(+q.ring||0)*vu,dd=+q.dd>25.4?+q.dd:0,dres=dd?32*dd/10:0;
+  var n={},sz=[],k;BXS.forEach(function(s){n[s]=Math.max(0,Math.floor(+q.n[s])||0);if(n[s]>0)sz.push(s)});
+  var stud=Math.max(0,Math.floor(+q.stud)||0),conn=Math.max(0,Math.floor(+q.conn)||0),dev=Math.max(0,Math.floor(+q.dev)||0),pairs=Math.floor(conn/2);
+  var lg=sz.length?Math.min.apply(null,sz):null,cs=+q.csz||lg,r={items:[],B:B,g:g,box:box,ring:ring,dres:dres,pairs:pairs,stud:stud,dev:dev,lg:lg,cs:cs,n:n,sz:sz};
+  if(!B&&!(box>0)){r.none='Enter the box volume.';return r}
+  if(!sz.length){r.none='Add the conductors that are in the box.';r.raw=box+ring;return r}
+  var count=B&&!ring&&!dres&&sz.length<=1&&(!pairs||cs===lg);
+  if(count){
+    var idx=BXS.indexOf(lg),allow=B[3][idx]*g,used=n[lg]+stud+pairs+2*dev;
+    r.method='count';r.unit='conductors';r.raw=allow;r.cap=allow;r.req=used;
+    r.items.push({l:'No. '+lg+' AWG conductors',c:BXC[lg],a:n[lg]});
+    if(stud)r.items.push({l:'Fixture stud or hickey',c:'#9aa6b5',a:stud});
+    if(pairs)r.items.push({l:'Pairs of wire connectors',c:'#b7c0cc',a:pairs});
+    if(dev)r.items.push({l:'Devices on a strap (2 each)',c:'#7b8794',a:2*dev});
+  }else{
+    var req=0;
+    r.method='vol';r.unit='mL';r.raw=box+ring;r.cap=box+ring-dres;
+    sz.forEach(function(s){var a=n[s]*V22[s];req+=a;r.items.push({l:'No. '+s+' AWG × '+n[s],c:BXC[s],a:a})});
+    if(stud){var a1=stud*V22[lg];req+=a1;r.items.push({l:'Fixture stud or hickey × '+stud,c:'#9aa6b5',a:a1})}
+    if(pairs){var a2=pairs*V22[cs];req+=a2;r.items.push({l:'Pairs of wire connectors × '+pairs,c:'#b7c0cc',a:a2})}
+    if(dev){var a3=2*dev*V22[lg];req+=a3;r.items.push({l:'Devices on a strap × '+dev+' (2 each)',c:'#7b8794',a:a3})}
+    r.req=req;
+  }
+  r.pct=r.cap>0?100*r.req/r.cap:999;r.ok=r.req<=r.cap+1e-9;return r}
+function bxRead(){var q=S.bx,g=function(i){var e=$(i);return e?e.value:''};
+  q.box=g('bx_box')||q.box;q.gangs=g('bx_gangs')||q.gangs;if($('bx_other'))q.other=g('bx_other');if($('bx_ring'))q.ring=g('bx_ring');q.dd=g('bx_dd');q.csz=$('bx_csz')?g('bx_csz'):q.csz;
+  BXS.forEach(function(s){q.n[s]=g('bx_n'+s)});q.stud=g('bx_stud');q.conn=g('bx_conn');q.dev=g('bx_dev')}
+function bxVis(r){
+  var col=r.none?'var(--mut)':r.pct>100?'var(--bad)':r.pct>=80?'var(--warn)':'var(--ok)',top=24,bot=130,H=bot-top,svg,y,sc;
+  svg='<svg viewBox="0 0 150 150" role="img" aria-label="Box fill"><rect x="14" y="'+(top-5)+'" width="122" height="'+(H+10)+'" rx="9" fill="var(--card)" stroke="'+col+'" stroke-width="3"/>';
+  if(r.raw>0&&!r.none){
+    sc=H/r.raw;y=bot;
+    r.items.forEach(function(it){var h=it.a*sc,y2=Math.max(y-h,3);if(y-y2>0.3)svg+='<rect x="19" y="'+y2.toFixed(1)+'" width="112" height="'+(y-y2).toFixed(1)+'" fill="'+it.c+'" stroke="var(--card)" stroke-width="1"/>';y-=h});
+    if(r.dres>0)svg+='<rect x="19" y="'+top+'" width="112" height="'+(r.dres*sc).toFixed(1)+'" fill="#7b8794" opacity=".75"/>';
+    if(y<top)svg+='<text x="75" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bad)">over</text>';
+  }
+  svg+='</svg>';
+  var big=r.none?'–':Math.round(r.pct)+'%',s1=r.none?r.none:(r.method==='count'?r.req+' of '+r.cap+' conductors':f(r.req,0)+' of '+f(r.cap,0)+' mL usable'),s2=r.none?'':(r.ok?'Fits':'Over the limit');
+  return '<div class="pfrow">'+svg+'<div class="pfs"><div class="pc" style="color:'+col+'">'+big+'</div><div class="why" style="margin:2px 0 0">'+s1+'</div><div class="pbar"><i style="width:'+Math.min(100,r.none?0:r.pct)+'%;background:'+col+'"></i></div><b style="color:'+col+'">'+s2+'</b></div></div>'}
+function bxRes(r){
+  var h='<h1 style="margin-top:14px">Result</h1>',leg=function(){return r.items.map(function(it){return '<div class="lg"><i style="background:'+it.c+'"></i><span>'+it.l+'</span><b style="margin-left:auto">'+(r.method==='count'?it.a:f(it.a,1)+' mL')+'</b></div>'}).join('')};
+  if(r.none)return h+'<div class="card"><div class="why">'+r.none+'</div></div>';
+  if(r.method==='count'){
+    h+=card(r.ok?'Fits':'Over the limit',r.req+' of '+r.cap,'Table 23 allows '+r.cap+' No. '+r.lg+' AWG conductors in this box'+(r.g>1?' ('+r.g+' gangs)':'')+'. Counted: '+r.n[r.lg]+' conductors'+(r.stud?' + '+r.stud+' for fixture stud or hickey':'')+(r.pairs?' + '+r.pairs+' for '+r.pairs+(r.pairs>1?' pairs':' pair')+' of wire connectors':'')+(r.dev?' + '+(2*r.dev)+' for '+r.dev+(r.dev>1?' devices':' device'):'')+' = '+r.req+'. Rule 12-3034(2).',!r.ok);
+  }else{
+    h+=card(r.ok?'Fits':'Over the limit',f(r.req,1)+' of '+f(r.cap,1)+' mL','Table 22 volume method (12-3034(4)). '+(r.ok?'Spare space: ':'Short by ')+f(Math.abs(r.cap-r.req),1)+' mL, about '+f(Math.abs(r.cap-r.req)/(r.lg?V22[r.lg]:V22[14]),1)+' conductors of the largest size.'+(r.dres?' The deep device takes '+f(r.dres,0)+' mL of the box (12-3034(3)).':''),!r.ok);
+  }
+  h+='<div class="card"><div class="lab">'+(r.method==='count'?'Counted':'Space used')+'</div>'+leg()+'</div>';
+  var why=[];
+  if(r.method==='vol'){
+    if(!r.B)why.push('Other box: Table 22 volume method.');else if(r.ring)why.push('Marked ring or cover volume added to the box (12-3034(6)).');
+    if(r.sz.length>1)why.push('Mixed conductor sizes need the Table 22 method.');
+    if(r.pairs&&r.cs!==r.lg)why.push('Wire connector allowance uses the size you chose.')}
+  else why.push('Listed box with one conductor size: Table 23 count method.');
+  h+='<div class="card"><div class="lab">How this was worked out</div><div class="why">'+why.join(' ')+'</div></div>';
+  return h+'<small class="n">Count each insulated conductor that is connected in the box, or that runs through it, as one. A conductor that starts and ends inside the box is not counted, and No. 18 and 16 fixture wires for a luminaire on the box are not counted (12-3034(1)). Bare bonding conductors are not insulated conductors, so they are not counted. No. 4 AWG and larger are not in Tables 22 and 23 (see 12-3036 for pull and junction boxes). A device deeper than 25.4 mm between strap and back takes 32 mL per cm of depth. Reductions use the largest conductor size in the box; Rule 12-3034(4) lets the wire connector allowance use the largest conductor under each pair of connectors, so choose that size if it is smaller. Prototype only; Rule 12-3034 and Tables 22 and 23 checked against the 2024 CEC, verify before relying on it.</small>'}
+function bxStep(id,l,sub,v){return '<div class="stp"><span>'+l+(sub?'<small>'+sub+'</small>':'')+'</span><button data-bx="st" data-t="'+id+'" data-d="-1" aria-label="Fewer">−</button><input id="'+id+'" type="number" inputmode="numeric" min="0" step="1" value="'+v+'"><button data-bx="st" data-t="'+id+'" data-d="1" aria-label="More">+</button></div>'}
+function bxPage(){
+  var q=S.bx,B=q.box==='x'?null:BOXES[+q.box],h='<h1>Box fill</h1><div id="bxv" class="pfv"></div><div class="vf">',og='',last='',vu=q.vu==='in'?'in³':'mL';
+  BOXES.forEach(function(b,k){if(b[0]!==last){if(last)og+='</optgroup>';og+='<optgroup label="'+BXG[b[0]]+'">';last=b[0]}og+=so(k,b[1]+' — '+b[2]+' mL ('+b[4]+' in³)',q.box)});
+  og+='</optgroup>'+so('x','Other box (enter volume)',q.box);
+  h+='<label class="vl" for="bx_box">Box</label><select id="bx_box">'+og+'</select>';
+  if(B&&B[0]==='Masonry')h+='<label class="vl" for="bx_gangs">Number of gangs</label><input id="bx_gangs" type="number" inputmode="numeric" min="1" step="1" value="'+q.gangs+'">';
+  if(!B)h+='<label class="vl" for="bx_other">Box volume ('+vu+')</label><input id="bx_other" type="number" inputmode="decimal" min="0" step="any" value="'+q.other+'">';
+  h+='<label class="vl" for="bx_ring">Extension ring or raised cover, marked volume ('+vu+', optional)</label><input id="bx_ring" type="number" inputmode="decimal" min="0" step="any" value="'+q.ring+'">';
+  if(!B||q.ring!=='')h+='<label class="vl">Volume entered in</label><div class="seg">'+[['ml','mL'],['in','in³']].map(function(o){return '<button data-bx="vu" data-v="'+o[0]+'" class="'+(q.vu===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>';
+  h+='<label class="vl">Insulated conductors in the box</label>';
+  BXS.forEach(function(s){h+=bxStep('bx_n'+s,'No. '+s+' AWG',V22[s]+' mL each',q.n[s])});
+  h+='<label class="vl">Reductions</label>'+bxStep('bx_stud','Fixture studs or hickeys','1 conductor each',q.stud)+bxStep('bx_conn','Wire connectors with insulating caps','count each connector; 1 conductor per pair',q.conn)+bxStep('bx_dev','Devices on a single strap','switch or receptacle, 2 conductors each',q.dev);
+  h+='<label class="vl" for="bx_dd">Deepest device: strap to back (mm, only if over 25.4)</label><input id="bx_dd" type="number" inputmode="decimal" min="0" step="any" value="'+q.dd+'">';
+  if(Math.floor(+q.conn)>=2)h+='<label class="vl" for="bx_csz">Largest conductor under the connectors (12-3034(4))</label><select id="bx_csz">'+so('','Largest in the box (safe default)',q.csz)+BXS.map(function(s){return so(s,'No. '+s+' AWG',q.csz)}).join('')+'</select>';
+  return h+'</div><div id="bxr"></div>'}
+function bxUpd(){var r=bxCalc(S.bx);$('bxv').innerHTML=bxVis(r);$('bxr').innerHTML=bxRes(r)}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.bx||S.type!=="bx")return;
+  if(b.dataset.bx==="vu"){bxRead();S.bx.vu=b.dataset.v;var y=window.scrollY;render();window.scrollTo(0,y);return}
+  if(b.dataset.bx==="st"){var t=$(b.dataset.t);t.value=Math.max(0,(Math.floor(+t.value)||0)+(+b.dataset.d));bxRead();bxUpd()}});
+$("v").addEventListener("input",function(e){var t=e.target;if(S.type!=="bx"||!S.bx||!t.id||t.id.indexOf("bx_")!==0||t.tagName==="SELECT")return;bxRead();bxUpd()});
+$("v").addEventListener("change",function(e){var t=e.target;if(S.type!=="bx"||!S.bx||t.tagName!=="SELECT")return;bxRead();var y=window.scrollY;render();window.scrollTo(0,y)});
+/* ===== Bonding conductor size: Rule 10-616, Table 16 ===== */
+var T16=[[20,'14','12',2,3.5],[30,'12','10',3.5,5.5],[60,'10','8',5.5,8.5],[100,'8','6',8.5,10.5],[200,'6','4',10.5,21],[300,'4','2',21,26.5],[400,'3','1',26.5,33.5],[500,'2','1/0',33.5,42.5],[600,'1','2/0',42.5,53.5],[800,'1/0','3/0',53.5,67.5],[1000,'2/0','4/0',67.5,84],[1200,'3/0','250',84,127],[1600,'4/0','350',107,177.5],[2000,'250','400',127.5,203],[2500,'350','500',177.5,253.5],[3000,'400','600',203,355],[4000,'500','800',253.5,405.5],[5000,'700','1000',355,507],[6000,'800','1250',405.5,633.5]];
+var SZL=['14','12','10','8','6','4','3','2','1','1/0','2/0','3/0','4/0','250','300','350','400','500','600','700','750','800','900','1000','1250','1500','1750','2000'];
+var BNA={sj:['System bonding jumper, field-installed','10-616(1)','ocd'],sv:['Bonding conductor at service equipment','10-616(2)','amp'],oc:['Bonding conductor, not at service equipment','10-616(3)a','ocd'],ov:['Not at service equipment, circuit conductors increased for voltage drop','10-616(3)b','amp']};
+function bnDef(){return {app:'oc',mat:'CU',val:'',par:'1',pp:'n',vp:'',vs:'',cc:''}}
+function bnSz(s,m){return s==='250'||+s>=250?s+' kcmil '+m:(s.indexOf('/')>0?s+' AWG '+m:'#'+s+' AWG '+m)}
+function bnCalc(q){
+  var a=BNA[q.app],val=+q.val,r={a:a,notes:[]};
+  if(!(val>0)){r.none='Enter the '+(a[2]==='ocd'?'overcurrent device rating or setting':'ampacity of the largest ungrounded conductor')+'.';return r}
+  var eff=val,par=q.app==='oc'||q.app==='ov'?Math.max(1,Math.floor(+q.par)||1):1;
+  if(q.pp==='p'&&(q.app==='sj'||q.app==='oc')){if(!(+q.vp>0&&+q.vs>0)){r.none='Enter the transformer primary and secondary voltages.';return r}eff=val*(+q.vp)/(+q.vs);r.notes.push('Primary device '+f(val,0)+' A × '+q.vp+' V ÷ '+q.vs+' V = '+f(eff,0)+' A on the secondary side (Appendix B, Rule 10-616).')}
+  if(par>1){eff=eff/par;r.notes.push(par+' parallel sets, one bonding conductor in each: the rating is divided by '+par+' (10-616(4)), giving '+f(eff,0)+' A.')}
+  var hit=-1;for(var k=0;k<T16.length;k++)if(T16[k][0]>=eff-1e-9){hit=k;break}
+  if(hit<0){r.none='Over 6000 A: see Table 16 and the Code directly.';return r}
+  r.hit=hit;r.eff=eff;var row=T16[hit],al=q.mat==='AL',sz=al?row[2]:row[1];
+  if(q.cc&&SZL.indexOf(q.cc)>=0&&SZL.indexOf(q.cc)<SZL.indexOf(sz)){r.notes.push('The bonding conductor need not be larger than the current-carrying conductors (10-616(5)), so #'+q.cc+' is enough.');sz=q.cc;r.capped=true}
+  r.size=sz;r.m=al?'Al':'Cu';r.row=row;return r}
+function bnRead(){var q=S.bn,g=function(i){var e=$(i);return e?e.value:''};q.val=g('bn_val');if($('bn_par'))q.par=g('bn_par');if($('bn_vp')){q.vp=g('bn_vp');q.vs=g('bn_vs')}if($('bn_cc'))q.cc=g('bn_cc')}
+function bnRes(r){
+  var h='<h1 style="margin-top:14px">Result</h1>',q=S.bn;
+  if(r.none)return h+'<div class="card"><div class="why">'+r.none+'</div></div>';
+  var row=r.row,al=q.mat==='AL';
+  h+=card((al?'Aluminum':'Copper')+' bonding conductor',bnSz(r.size,r.m),'Table 16, row "not exceeding '+row[0]+' A" for '+f(r.eff,0)+' A: copper '+bnSz(row[1],'Cu')+', aluminum '+bnSz(row[2],'Al')+'. As a bus: '+row[3]+' mm² copper or '+row[4]+' mm² aluminum. '+r.a[1]+'.');
+  r.notes.forEach(function(n){h+=card('Applied','',n)});
+  h+='<div class="card"><div class="lab">Table 16 near this row</div><div class="sc"><table><tr><th>Not exceeding, A</th><th>Copper</th><th>Aluminum</th></tr>'+T16.slice(Math.max(0,r.hit-1),r.hit+2).map(function(w){return '<tr'+(w===row?' class="hit"':'')+'><td>'+w[0]+'</td><td>'+bnSz(w[1],'')+'</td><td>'+bnSz(w[2],'')+'</td></tr>'}).join('')+'</table></div></div>';
+  h+=card('Not included','','This is the field-installed bonding conductor of Rule 10-616. A metal raceway permitted as a bonding means meets the Rule (10-616(6)), and a bonding means built into a cable assembly meets it too (10-616(7)). The grounding conductor to an electrode is a different Rule and table (Table 43) that is not in this app yet.');
+  return h+'<small class="n">Prototype only. Rule 10-616 and Table 16 checked against the 2024 CEC, verify before relying on it.</small>'}
+function bnPage(){
+  var q=S.bn,a=BNA[q.app],h='<h1>Bonding conductor</h1><div class="vf">';
+  h+='<label class="vl">What are you sizing?</label><div class="chips" style="grid-template-columns:1fr 1fr">'+['sj','sv','oc','ov'].map(function(k){return '<button data-bn="app" data-v="'+k+'" class="'+(q.app===k?'on':'')+'">'+BNA[k][0]+'<small style="display:block;font-size:.72rem;font-weight:400">'+BNA[k][1]+'</small></button>'}).join('')+'</div>';
+  h+='<label class="vl">Conductor material</label><div class="seg">'+[['CU','Copper'],['AL','Aluminum']].map(function(o){return '<button data-bn="mat" data-v="'+o[0]+'" class="'+(q.mat===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>';
+  var par=(q.app==='oc'||q.app==='ov')&&Math.floor(+q.par)>1;
+  h+='<label class="vl" for="bn_val">'+(a[2]==='ocd'?'Overcurrent device rating or setting (A)':par?'Total ampacity of all parallel sets (A)':'Ampacity of the largest ungrounded conductor (A)')+'</label><input id="bn_val" type="number" inputmode="decimal" min="0" step="any" value="'+q.val+'">';
+  if(q.app==='oc'||q.app==='ov')h+='<label class="vl" for="bn_par">Parallel sets, each with its own bonding conductor</label><input id="bn_par" type="number" inputmode="numeric" min="1" step="1" value="'+q.par+'">';
+  if(q.app==='sj'||q.app==='oc'){h+='<label class="vl">The device protecting the circuit is</label><div class="seg">'+[['n','On this circuit'],['p','On a transformer primary']].map(function(o){return '<button data-bn="pp" data-v="'+o[0]+'" class="'+(q.pp===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</div>';
+    if(q.pp==='p')h+='<div class="two"><div><label class="vl" for="bn_vp">Primary voltage</label><input id="bn_vp" type="number" inputmode="decimal" min="0" step="any" value="'+q.vp+'"></div><div><label class="vl" for="bn_vs">Secondary voltage</label><input id="bn_vs" type="number" inputmode="decimal" min="0" step="any" value="'+q.vs+'"></div></div>'}
+  h+='<label class="vl" for="bn_cc">Circuit conductor size, same metal (optional; the bonding conductor need not be larger)</label><select id="bn_cc">'+so('','Not entered',q.cc)+SZL.map(function(s){return so(s,bnSz(s,''),q.cc)}).join('')+'</select>';
+  return h+'</div><div id="bnr"></div>'}
+function bnUpd(){$('bnr').innerHTML=bnRes(bnCalc(S.bn))}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.bn||S.type!=="bn")return;
+  bnRead();S.bn[b.dataset.bn]=b.dataset.v;var y=window.scrollY;render();window.scrollTo(0,y)});
+$("v").addEventListener("input",function(e){var t=e.target;if(S.type!=="bn"||!S.bn||!t.id||t.id.indexOf("bn_")!==0||t.tagName==="SELECT")return;bnRead();bnUpd()});
+$("v").addEventListener("change",function(e){var t=e.target;if(S.type!=="bn"||!S.bn||t.tagName!=="SELECT")return;bnRead();bnUpd()});
+/* ===== Burial depth: Rule 12-012 and Table 53 =====
+   Layouts are drawn from Diagrams D8, D9, D10 and D17A to D17L. Positions are in mm: x from the centre, y down from grade
+   to the cable centre (or, for a concrete envelope, y = 760 is the top of the envelope). od = cable size drawn, cod = conduit size drawn. */
+var T53={n:[600,750,900,1000],a:[450,750,600,1000],r:[450,750,600,1000]};
+function buDef(){return {m:'r',a:'n',v:'l',mp:'0'}}
+function buCalc(q){
+  var r={},T=T53[q.m==='c'?'n':q.m==='s'?'a':'r'],col=(q.v==='h'?1:0)+(q.a==='v'?2:0);
+  r.base=T[col];r.red=q.mp==='1'?150:0;r.req=r.base-r.red;
+  return r}
+function buIn(mm){return f(mm/25.4,1)+' in'}
+function buSvg(q,r){
+  var req=r.req,W0=400,s,cells,od,cod,i,h='',gx=22,L;
+  L={cells:[{x:0,y:req+60,l:'',t:'c'}],od:120,cod:120,depth:req,one:true};
+  od=L.od||70;cod=L.cod||120;cells=L.cells;
+  var minX=1e9,maxX=-1e9,maxY=0;
+  cells.forEach(function(c){var hw=c.t==='fl'?1.5*od:c.t==='f3'?od:(c.t==='d'?cod:c.t==='dt'?cod:od)/2,hh=c.t==='dt'?cod/2:c.t==='d'?cod/2:c.t==='f3'?od:od/2;minX=Math.min(minX,c.x-hw);maxX=Math.max(maxX,c.x+hw);maxY=Math.max(maxY,c.y+hh)});
+  if(L.env){minX=Math.min(minX,-L.env.w/2);maxX=Math.max(maxX,L.env.w/2);maxY=Math.max(maxY,L.env.top+L.env.h)}
+  var Wm=maxX-minX;s=Math.min(.3,285/(Wm+120),215/(maxY+60));
+  var cx=170,Y=function(y){return gx+y*s},X=function(x){return cx+x*s},H=Math.round(gx+(Math.max(maxY,req+120))*s+30);
+  h+='<svg class="bsvg" viewBox="0 0 '+W0+' '+H+'" role="img" aria-label="Trench cross-section"><rect x="0" y="'+gx+'" width="'+W0+'" height="'+(H-gx)+'" class="bu-soil"/><line x1="0" x2="'+W0+'" y1="'+gx+'" y2="'+gx+'" class="bu-grade"/>';
+  for(i=0;i<W0;i+=9)h+='<line x1="'+i+'" y1="'+gx+'" x2="'+(i-6)+'" y2="'+(gx-7)+'" class="bu-grade"/>';
+  var topY=L.env?L.env.top:Math.min.apply(null,cells.map(function(c){return c.y}))-od/2;
+  if(L.env)h+='<rect x="'+X(-L.env.w/2)+'" y="'+Y(L.env.top)+'" width="'+(L.env.w*s)+'" height="'+(L.env.h*s)+'" class="bu-env"/>';
+  var rr=function(d){return Math.max(d/2*s,7)};
+  cells.forEach(function(c){var x=X(c.x),y=Y(c.y),t=c.t,k;
+    if(t==='c'||t==='d'||t==='blank'){
+      if(t==='d')h+='<circle cx="'+x+'" cy="'+y+'" r="'+Math.max(cod/2*s,11)+'" class="bu-duct"/>';
+      h+='<circle cx="'+x+'" cy="'+y+'" r="'+(t==='d'?Math.max(rr(od)*.75,6):rr(od))+'" class="bu-cab"/>';
+      if(c.l)h+='<text x="'+x+'" y="'+(y+3)+'" text-anchor="middle" class="bu-t">'+c.l+'</text>'}
+    else if(t==='f3'||t==='dt'){var d=Math.max(od*s,10),rc=d/2;
+      if(t==='dt')h+='<circle cx="'+x+'" cy="'+y+'" r="'+Math.max(cod/2*s,rc*2.2)+'" class="bu-duct"/>';
+      [[0,-rc*1.0],[-rc,rc*.7],[rc,rc*.7]].forEach(function(p){h+='<circle cx="'+(x+p[0]*.95)+'" cy="'+(y+p[1]*.95)+'" r="'+(rc*.9)+'" class="bu-cab"/>'})}
+    else if(t==='fl'){var d2=Math.max(od*s,8);[-1,0,1].forEach(function(p){h+='<circle cx="'+(x+p*d2)+'" cy="'+y+'" r="'+(d2/2)+'" class="bu-cab"/>'})}});
+  if(q.mp==='1'&&!L.env)h+='<rect x="'+X(minX-50)+'" y="'+(Y(topY)-7)+'" width="'+((Wm+100)*s)+'" height="4" class="bu-mp"/>';
+    var ok=!L.one&&L.depth>=req,ry=Y(req);
+  h+='<line x1="4" x2="'+(W0-4)+'" y1="'+ry+'" y2="'+ry+'" class="bu-req'+(L.one?'':(ok?' ok':' bad'))+'"/><text x="6" y="'+(ry-3)+'" class="bu-sm">Table 53: '+req+' mm</text>';
+  var ax=Math.min(cx+(Wm/2)*s+24,W0-62),dy=Y(L.depth);
+  if(!L.one)h+='<line x1="'+ax+'" x2="'+ax+'" y1="'+gx+'" y2="'+dy+'" class="bu-dim"/><line x1="'+(ax-5)+'" x2="'+(ax+5)+'" y1="'+dy+'" y2="'+dy+'" class="bu-dim"/><text x="'+(ax+6)+'" y="'+((gx+dy)/2+3)+'" class="bu-sm">'+L.depth+' mm</text>';
+  else h+='<text x="'+(cx+16)+'" y="'+(ry-3)+'" class="bu-sm">cover to top of cable or raceway</text>';
+  h+='</svg>';
+  return h}
+function buRes(q,r){
+  var h='<h1 style="margin-top:14px">Result</h1>',mm=q.m==='c'?'Cable with no metal sheath or armour':q.m==='s'?'Cable with a metal sheath or armour':'Raceway';
+  h+=card('Minimum cover',r.req+' mm','About '+buIn(r.req)+', from the top of the '+(q.m==='r'?'raceway':'cable')+' to finished grade. Table 53 gives '+r.base+' mm for '+mm.toLowerCase()+', '+(q.a==='v'?'vehicular':'non-vehicular')+' areas, '+(q.v==='h'?'high voltage':'low voltage')+(r.red?', less 150 mm for mechanical protection (12-012(3)). The cover is measured to the top surface of the conductor, cable or raceway.':'. The cover is measured to the top surface of the conductor, cable or raceway.'));
+  if(r.red)h+=card('Mechanical protection','','Use treated planking at least 38 mm thick, poured concrete, slabs or concrete encasement at least 50 mm thick, or other suitable material. In flat form it must extend at least 50 mm beyond the cables or raceways on each side (12-012(4)). Nothing that could harm the cable (12-012(10)).');
+  h+='<div class="card"><div class="lab">Also required (Rule 12-012)</div><div class="why">'+(q.m==='r'?'':'Direct buried cables run side by side without crossing, with at least 75 mm of screened sand (4.75 mm maximum particle size) or screened earth above and below (5). ')+'In rock, a trench at least 150 mm deep grouted with concrete to the rock surface may be used at less depth (8). Raceways and armoured or metal-sheathed cables suitable for direct burial may go directly under a concrete slab at grade at least 100 mm thick if the location and depth are permanently marked and they are not subject to damage (9); not for cable with no metal sheath or armour. Marking tape about halfway between the installation and grade, or marking in a conspicuous place (12). Where cables rise for a termination or splice, protect them from 300 mm above the trench bottom to at least 2 m above grade (6). No large rocks, paving, cinders, sharp or corrosive fill against cables or raceways (11). Allow for settlement and frost movement (13).</div></div>';
+  return h+'<small class="n">Prototype only. Rule 12-012 and Table 53 checked against the 2024 CEC, verify before relying on it. The cable and raceway in the drawing are only illustrative.</small>'}
+function buPage(){
+  var q=S.bu,h='<h1>Burial depth</h1><div id="buv" class="pfv"></div><div class="vf">',sg=function(k,l,o){return '<label class="vl">'+l+'</label><div class="seg">'+o.map(function(x){return '<button data-bu="'+k+'" data-v="'+x[0]+'" class="'+(q[k]===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'};
+  h+='<label class="vl">Wiring method</label><div class="chips" style="grid-template-columns:1fr">'+[['c','Cable, no metal sheath or armour'],['s','Cable with a metal sheath or armour'],['r','Raceway']].map(function(x){return '<button data-bu="m" data-v="'+x[0]+'" class="'+(q.m===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>';
+  h+=sg('a','Area',[['n','Non-vehicular'],['v','Vehicular']])+sg('v','Voltage',[['l','750 V or less'],['h','Over 750 V']])+sg('mp','Mechanical protection in the trench',[['0','None'],['1','Planking, concrete or similar']]);
+  return h+'</div><div id="bur"></div>'}
+function buUpd(){var q=S.bu,r=buCalc(q);$('buv').innerHTML=buSvg(q,r);$('bur').innerHTML=buRes(q,r)}
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.bu||S.type!=="bu")return;
+  S.bu[b.dataset.bu]=b.dataset.v;var y=window.scrollY;render();window.scrollTo(0,y)});
+$("bk").onclick=function(){if(i>0){i--;render()}};
+$("rs").onclick=function(){i=0;S={};render()};
+render();
+</script>
+</body>
+</html>
