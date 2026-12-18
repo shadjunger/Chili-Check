@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Breaker &amp; Wire Sizer (prototype)</title>
+<title>Chili Check</title>
+<meta name="apple-mobile-web-app-title" content="Chili Check">
+<meta name="application-name" content="Chili Check">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Single-page prototype with a pipe fill calculator, a voltage drop calculator (single load, branch circuit, DC emergency lighting) that sizes the breaker and copper or aluminum wire for fixed electric heating, lighting circuits, welders, motors, dwelling service calculations and general loads. Handles single heaters, grouped heaters, 80% or 100% rated breakers and tap conductors, with Canadian Electrical Code rule references.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -11,10 +14,14 @@
 :root[data-theme="dark"]{--bg:#14171b;--card:#1e2328;--tx:#eef1f4;--mut:#9aa6b5;--bd:#333b44;--ac:#f59e0b;--bad:#f87171;color-scheme:dark}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:520px;margin:0 auto;padding:16px}
-.top{display:flex;align-items:center;gap:8px;min-height:36px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:8px;min-height:36px;margin:-16px -16px 12px;padding:10px 16px;position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
 .crumb{flex:1;font-size:.8rem;color:var(--mut)}
 .top button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
 h1{font-size:1.25rem;margin:0 0 12px}
+.ttl{text-align:center;padding:6px 0 18px}
+.tt{font-size:2rem;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--ac)}
+.tt:before{content:"\1F336\FE0F  ";letter-spacing:0}
+.ts{font-size:.85rem;color:var(--mut);margin-top:4px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .opt{padding:14px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-size:1.05rem;cursor:pointer}
 .opt.sel{border-color:var(--ac);border-width:2px}
@@ -88,6 +95,22 @@ th{color:var(--mut);font-weight:500}
 .fh{font-size:.78rem;color:var(--mut);margin:4px 0 0}
 .vf .seg button{min-height:42px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two select,.two input{min-width:0;width:100%}
+.cfc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
+.cfh{display:flex;gap:6px;margin-bottom:8px}.cfh .cfn{flex:1;min-width:0;font-weight:600}
+.cfb{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;min-width:44px;height:44px;font:inherit;cursor:pointer;touch-action:manipulation}
+.cft{margin-top:8px}
+.cfst{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:4px 4px;border:1px solid var(--bd);border-radius:10px;padding:6px 6px;min-width:0}
+.cfst span{grid-column:1/-1;font-size:.8rem;color:var(--mut);padding-left:4px}
+.cfst b{text-align:center;font-size:1.2rem}
+.cfst button{width:40px;height:40px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;font-size:1.25rem;cursor:pointer;touch-action:manipulation}
+.cfnote{margin-top:8px;width:100%}
+.cfl{font-size:.82rem;color:var(--ac);font-weight:600;margin-top:6px}.cfl:empty{display:none}
+.cfreg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cfr{display:inline-flex;border:1px solid var(--ac);border-radius:99px;overflow:hidden}
+.cfr button{border:0;background:none;color:var(--tx);font:inherit;font-size:.9rem;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+.cfr button+button{padding-left:4px;color:var(--mut)}
+.cfg{padding:6px 0;border-bottom:1px solid var(--bd);font-size:.95rem}.cfg:last-child{border-bottom:0}
+.cfg .why{display:block;margin-top:0}
 .stp{display:grid;grid-template-columns:1fr 44px 64px 44px;gap:6px;align-items:center;margin-top:6px}
 .stp span{font-size:.9rem}.stp span small{display:block;color:var(--mut);font-size:.72rem}
 .stp button{height:44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font-size:1.3rem;cursor:pointer;touch-action:manipulation}
@@ -118,14 +141,14 @@ function pnl(a){for(var k=0;k<PAN.length;k++)if(PAN[k]>=a-1e-9)return PAN[k];ret
 var i=0,S={};
 var $=function(x){return document.getElementById(x)};
 function f(x,p){return x.toFixed(p)}
-function steps(){var a=steps0();return ["v","pf","bd","bx","bn","bu"].indexOf(S.cat)>=0?["cat"].concat(a.slice(1)):["cat"].concat(a)}
-function steps0(){if(S.type==="bd")return["type","bdm"];if(S.type==="pf")return["type","pfm"];if(S.type==="v")return["type","vf"];if(S.type==="bx")return["type","bxm"];if(S.type==="bn")return["type","bnm"];if(S.type==="bu")return["type","bum"];return["type","form"]}
+function steps(){var a=steps0();return ["v","pf","bd","bx","bn","bu","cf"].indexOf(S.cat)>=0?["cat"].concat(a.slice(1)):["cat"].concat(a)}
+function steps0(){if(S.type==="bd")return["type","bdm"];if(S.type==="pf")return["type","pfm"];if(S.type==="v")return["type","vf"];if(S.type==="bx")return["type","bxm"];if(S.type==="bn")return["type","bnm"];if(S.type==="bu")return["type","bum"];if(S.type==="cf")return["type","cfm"];return["type","form"]}
 function opt(k,v,l,sub,dis){return '<button class="opt'+(S[k]===String(v)?' sel':'')+'" data-k="'+k+'" data-v="'+v+'"'+(dis?' disabled':'')+'>'+l+(sub?'<small>'+sub+'</small>':'')+'</button>'}
-var LB={type:function(){return S.type==="bx"?"Box fill":S.type==="bn"?"Bonding conductor":S.type==="bu"?"Burial depth":S.type==="bd"?"Pipe bending":S.type==="pf"?"Pipe fill":S.type==="v"?"Voltage drop":S.type==="t"?"Transformers":S.type==="s"?"Services":S.type==="p"?"Panels":S.type==="m"?"Motors":S.type==="l"?"Lights":S.type==="w"?"Welders":"Heat"},cat:function(){return {b:"Wire & Breaker",s:"Service",v:"Voltage drop",pf:"Pipe fill",bd:"Pipe bending",bx:"Box fill",bn:"Bonding conductor",bu:"Burial depth"}[S.cat]}};
+var LB={type:function(){return S.type==="cf"?"Coffee run":S.type==="bx"?"Box fill":S.type==="bn"?"Bonding conductor":S.type==="bu"?"Burial depth":S.type==="bd"?"Pipe bending":S.type==="pf"?"Pipe fill":S.type==="v"?"Voltage drop":S.type==="t"?"Transformers":S.type==="s"?"Services":S.type==="p"?"Panels":S.type==="m"?"Motors":S.type==="l"?"Lights":S.type==="w"?"Welders":"Heat"},cat:function(){return {b:"Wire & Breaker",s:"Service",v:"Voltage drop",pf:"Pipe fill",bd:"Pipe bending",bx:"Box fill",bn:"Bonding conductor",bu:"Burial depth",cf:"Coffee run"}[S.cat]}};
 function render(){
   var st=steps(),s=st[i],h="",k;
   $("cr").textContent=st.slice(0,i).map(function(x){return LB[x]()}).join(" › ");
-  if(s==="cat")h='<h1>What do you need?</h1><div class="grid">'+opt("cat","b","Wire & Breaker","heat, lights, motors, welders, panels and general loads")+opt("cat","s","Service","dwelling service calculation, transformers")+opt("cat","v","Voltage drop","single load, branch circuit, emergency lighting")+opt("cat","pf","Pipe fill","conduit fill with a live picture")+opt("cat","bd","Pipe bending","offsets, saddles, hooks, stub-ups")+opt("cat","bx","Box fill","conductors in a box, live picture")+opt("cat","bn","Bonding conductor","size from Table 16")+opt("cat","bu","Burial depth","minimum cover with a trench picture (Table 53)")+'</div>';
+  if(s==="cat")h='<div class="ttl"><div class="tt">Chili Check</div><div class="ts">Canadian Electrical Code tools</div></div><h1>What do you need?</h1><div class="grid">'+opt("cat","b","Wire & Breaker","heat, lights, motors, welders, panels and general loads")+opt("cat","s","Service","dwelling service calculation, transformers")+opt("cat","v","Voltage drop","single load, branch circuit, emergency lighting")+opt("cat","pf","Pipe fill","conduit fill with a live picture")+opt("cat","bd","Pipe bending","offsets, saddles, hooks, stub-ups")+opt("cat","bx","Box fill","conductors in a box, live picture")+opt("cat","bn","Bonding conductor","size from Table 16")+opt("cat","bu","Burial depth","minimum cover with a trench picture (Table 53)")+opt("cat","cf","Coffee run","who wants what from Tims or McDonald's")+'</div>';
   if(s==="type"&&S.cat==="s")h='<h1>What are you sizing?</h1><div class="grid">'+opt("type","s","Dwelling service","load calculation and panel size")+opt("type","t","Transformers","dry-type, step-down, control, 750 V or less")+'</div>';
   if(s==="type"&&S.cat!=="s")h='<h1>What type of load?</h1><div class="grid">'+opt("type","heat","Heat","baseboards, unit heaters, heating cable, radiant panels, trace heating")+opt("type","l","Lights","luminaires, LED, fluorescent, HID, outlet counts")+opt("type","m","Motors","pumps, fans, compressors, A/C")+opt("type","w","Welders","arc, inverter, resistance, cord-connected")+opt("type","p","Panels / general loads","feeders, sub-panels, any other load")+'</div>';
   if(s==="pfm"){if(!S.pf)S.pf=pfDef();h=pfPage()}
@@ -133,6 +156,7 @@ function render(){
   if(s==="bxm"){if(!S.bx)S.bx=bxDef();h=bxPage()}
   if(s==="bnm"){if(!S.bn)S.bn=bnDef();h=bnPage()}
   if(s==="bum"){if(!S.bu)S.bu=buDef();h=buPage()}
+  if(s==="cfm"){if(!S.cf)S.cf=cfDef();h=cfPage()}
   if(s==="vf"){if(!S.vm)S.vm="s";if(!S.vd||S.vd.mode!==S.vm)S.vd=vdDef(S.vm);h=vdForm()}
   if(s==="form"){formInit(S.type);h=S.type==="s"?dsvForm():formPage()}
   $("v").innerHTML=h;
@@ -141,6 +165,7 @@ function render(){
   if(s==="bxm")bxUpd();
   if(s==="bnm")bnUpd();
   if(s==="bum")buUpd();
+  if(s==="cfm")cfSum();
 }
 function sz(T,n){for(var k=0;k<T.length;k++)if(T[k][1]>=n-1e-9)return T[k];return null}
 function nm(w,m){return /kcmil/.test(w[0])?w[0]+" "+m:"#"+w[0]+" AWG "+m}
@@ -449,7 +474,7 @@ $("v").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.id==="topanel"){var a=Math.round(S.calcA*10)/10;S={cat:"b",type:"p"};formInit("p",{unit:"A",val:String(a),volt:"240",phase:"1",cont:"n",fromSvc:true});i=steps().indexOf("form");render();return}
   if(b.dataset.fk){var y=window.scrollY;fPick(b.dataset.fk,b.dataset.fv);render();window.scrollTo(0,y);return}
-  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;if(b.dataset.k==="cat")S.type=["v","pf","bd","bx","bn","bu"].indexOf(b.dataset.v)>=0?b.dataset.v:undefined;if(b.dataset.k==="type"&&FD[b.dataset.v])formInit(b.dataset.v);i++;render()}
+  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;if(b.dataset.k==="cat")S.type=["v","pf","bd","bx","bn","bu","cf"].indexOf(b.dataset.v)>=0?b.dataset.v:undefined;if(b.dataset.k==="type"&&FD[b.dataset.v])formInit(b.dataset.v);i++;render()}
 });
 $("v").addEventListener("input",function(e){
   e.target.classList.remove("bad");
@@ -1245,6 +1270,69 @@ function buUpd(){var q=S.bu,r=buCalc(q);$('buv').innerHTML=buSvg(q,r);$('bur').i
 $("v").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||!b.dataset.bu||S.type!=="bu")return;
   S.bu[b.dataset.bu]=b.dataset.v;var y=window.scrollY;render();window.scrollTo(0,y)});
+/* ===== Coffee run: who wants what from the coffee shop. Saved on the phone with localStorage when it is available. ===== */
+var CFK="cecapp.coffee",CFSZ=[["S","Small"],["M","Medium"],["L","Large"],["XL","X-large"]];
+function cfEsc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function cfFix(o,id){var n=function(x){x=Math.floor(+x);return x>=0&&x<=12?x:0};return{id:id,name:String(o.name||"").slice(0,40),sz:/^(S|M|L|XL)$/.test(o.sz)?o.sz:"M",cr:n(o.cr),sg:n(o.sg),nt:String(o.nt||"").slice(0,120)}}
+function cfDef(){var d={list:[],reg:{},n:0};try{var j=JSON.parse(localStorage.getItem(CFK)||"null");if(j&&Array.isArray(j.list)){j.list.slice(0,60).forEach(function(o){if(o&&typeof o==="object")d.list.push(cfFix(o,++d.n))});if(j.reg&&typeof j.reg==="object")Object.keys(j.reg).slice(0,40).forEach(function(k){var r=j.reg[k];if(r&&typeof r==="object"&&r.name){var x=cfFix(r,0);d.reg[String(k).slice(0,40)]=x}})}}catch(e){}return d}
+function cfSave(){try{localStorage.setItem(CFK,JSON.stringify({list:S.cf.list,reg:S.cf.reg}))}catch(e){}}
+function cfFind(id){for(var k=0;k<S.cf.list.length;k++)if(S.cf.list[k].id===+id)return S.cf.list[k];return null}
+function cfReg(o){var n=o.name.trim();if(n)S.cf.reg[n.toLowerCase()]={name:n,sz:o.sz,cr:o.cr,sg:o.sg,nt:o.nt}}
+function cfLingo(c,s){return c===0&&s===0?"black":c===s&&c===1?"single-single":c===s&&c===2?"double-double":c===s&&c===3?"triple-triple":""}
+function cfTxt(c,s){var p=[];if(c)p.push(c+" cream");if(s)p.push(s+" sugar");return p.length?p.join(", "):"black"}
+function cfDesc(o){var l=cfLingo(o.cr,o.sg);return cfTxt(o.cr,o.sg)+(l&&l!=="black"?" ("+l+")":"")}
+function cfSzN(z){for(var k=0;k<CFSZ.length;k++)if(CFSZ[k][0]===z)return CFSZ[k][1];return z}
+function cfStep(o,w,l){var key=w==="c"?"cr":"sg";return'<div class="cfst"><span>'+l+'</span><button data-cf="'+w+'m" data-id="'+o.id+'" aria-label="Less '+l.toLowerCase()+'">&minus;</button><b id="cf_'+w+o.id+'">'+o[key]+'</b><button data-cf="'+w+'p" data-id="'+o.id+'" aria-label="More '+l.toLowerCase()+'">+</button></div>'}
+function cfCard(o){
+  return'<div class="cfc" id="cfc'+o.id+'">'
+   +'<div class="cfh"><input id="cf_n'+o.id+'" class="cfn" type="text" placeholder="Name" value="'+cfEsc(o.name)+'" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="40">'
+   +'<button class="cfb" data-cf="dup" data-id="'+o.id+'" aria-label="Add another the same" title="Add another the same">+1</button>'
+   +'<button class="cfb" data-cf="del" data-id="'+o.id+'" aria-label="Remove this coffee">&#10005;</button></div>'
+   +'<div class="seg cfs">'+CFSZ.map(function(z){return'<button data-cf="sz" data-id="'+o.id+'" data-v="'+z[0]+'" class="'+(o.sz===z[0]?"on":"")+'">'+z[1]+'</button>'}).join("")+'</div>'
+   +'<div class="two cft">'+cfStep(o,"c","Cream")+cfStep(o,"s","Sugar")+'</div>'
+   +'<input id="cf_t'+o.id+'" class="cfnote" type="text" placeholder="Special requests or extras" value="'+cfEsc(o.nt)+'" autocomplete="off" enterkeyhint="done" maxlength="120">'
+   +'<div class="cfl" id="cf_l'+o.id+'">'+cfLingo(o.cr,o.sg)+'</div></div>'}
+function cfPage(){
+  var q=S.cf,h='<h1>Coffee run</h1><div class="vf">',keys=Object.keys(q.reg).sort();
+  if(keys.length)h+='<label class="vl">Regulars, tap to add their usual</label><div class="cfreg">'+keys.map(function(k){var r=q.reg[k];return'<span class="cfr"><button data-cf="reg" data-rk="'+cfEsc(k)+'">'+cfEsc(r.name)+'</button><button data-cf="rx" data-rk="'+cfEsc(k)+'" aria-label="Forget '+cfEsc(r.name)+'">&times;</button></span>'}).join("")+'</div>';
+  h+='<div id="cfcards">'+(q.list.length?q.list.map(cfCard).join(""):'<p class="hint">No coffees yet. Tap Add coffee, then enter the name, cream and sugar. Your list is saved on this phone.</p>')+'</div>';
+  h+='<button class="go" data-cf="add" style="margin:4px 0 12px">+ Add coffee</button><div id="cfsum"></div>';
+  h+='<div class="addrow"><button class="add" data-cf="copy">Copy order</button><button class="add" data-cf="clr">Clear all</button></div></div>';
+  return h}
+function cfGroups(){var g=[],m={};S.cf.list.forEach(function(o){var k=[o.sz,o.cr,o.sg,o.nt.trim().toLowerCase()].join("|");if(!m[k]){m[k]={n:0,o:o};g.push(m[k])}m[k].n++});return g}
+function cfPlain(){var L=S.cf.list,t="Coffee run: "+L.length+(L.length===1?" coffee":" coffees")+"\n\nTotals\n";cfGroups().forEach(function(x){t+=x.n+" x "+cfSzN(x.o.sz)+", "+cfDesc(x.o)+(x.o.nt.trim()?" - "+x.o.nt.trim():"")+"\n"});t+="\nWho gets what\n";L.forEach(function(o){t+=(o.name.trim()||"(no name)")+": "+cfSzN(o.sz)+", "+cfDesc(o)+(o.nt.trim()?" - "+o.nt.trim():"")+"\n"});return t}
+function cfSum(){var L=S.cf.list,el=$("cfsum");if(!el)return;if(!L.length){el.innerHTML="";return}
+  var h='<div class="card"><div class="lab">For the counter, '+L.length+(L.length===1?" coffee":" coffees")+'</div>';
+  cfGroups().forEach(function(x){h+='<div class="cfg"><b>'+x.n+' &times;</b> '+cfSzN(x.o.sz)+', '+cfEsc(cfDesc(x.o))+(x.o.nt.trim()?'<span class="why">'+cfEsc(x.o.nt.trim())+'</span>':'')+'</div>'});
+  h+='</div>';
+  h+='<div class="card"><div class="lab">Who gets what</div>';
+  L.forEach(function(o){h+='<div class="cfg"><b>'+(o.name.trim()?cfEsc(o.name.trim()):'<i>(no name)</i>')+'</b> '+o.sz+', '+cfEsc(cfTxt(o.cr,o.sg))+(o.nt.trim()?'<span class="why">'+cfEsc(o.nt.trim())+'</span>':'')+'</div>'});
+  el.innerHTML=h+'</div>'}
+function cfRender(focusId){var y=window.scrollY;render();window.scrollTo(0,y);if(focusId){var c=$("cfc"+focusId);if(c){try{c.scrollIntoView({block:"center"})}catch(e){}var n=$("cf_n"+focusId);if(n)n.focus()}}}
+function cfAdd(o,after){var q=S.cf;if(q.list.length>=60)return 0;q.n++;var x=cfFix(o||{},q.n);if(after){var k=q.list.indexOf(after);q.list.splice(k+1,0,x)}else q.list.push(x);cfSave();return x.id}
+function cfCopy(btn){var t=cfPlain(),done=function(ok){btn.textContent=ok?"Copied":"Could not copy";setTimeout(function(){btn.textContent="Copy order"},1800)},fb=function(){var ta=document.createElement("textarea"),ok=false;ta.value=t;ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.select();try{ok=document.execCommand("copy")}catch(e){}document.body.removeChild(ta);done(ok)};
+  if(!S.cf.list.length){btn.textContent="Nothing to copy";setTimeout(function(){btn.textContent="Copy order"},1500);return}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},fb);return}}catch(e){}fb()}
+$("v").addEventListener("mousedown",function(e){var b=e.target.closest("button");if(b&&b.dataset.cf&&S.type==="cf")e.preventDefault()});
+$("v").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||!b.dataset.cf||S.type!=="cf"||!S.cf)return;
+  var a=b.dataset.cf,q=S.cf,o=b.dataset.id?cfFind(b.dataset.id):null,id;
+  if(a==="add"){id=cfAdd({});cfRender(id);return}
+  if(a==="dup"&&o){id=cfAdd({sz:o.sz,cr:o.cr,sg:o.sg,nt:o.nt},o);cfRender(id);return}
+  if(a==="del"&&o){q.list.splice(q.list.indexOf(o),1);cfSave();cfRender();return}
+  if(a==="reg"){var r=q.reg[b.dataset.rk];if(r){id=cfAdd(r);cfRender(0);var c=$("cfc"+id);if(c)try{c.scrollIntoView({block:"center"})}catch(e2){}}return}
+  if(a==="rx"){delete q.reg[b.dataset.rk];cfSave();cfRender();return}
+  if(a==="copy"){cfCopy(b);return}
+  if(a==="clr"){if(!q.list.length)return;if(b.dataset.arm){clearTimeout(q.ct);q.list=[];cfSave();cfRender();return}b.dataset.arm="1";b.textContent="Tap again to clear all";q.ct=setTimeout(function(){delete b.dataset.arm;b.textContent="Clear all"},3000);return}
+  if(!o)return;
+  if(a==="sz"){o.sz=b.dataset.v;[].forEach.call(b.parentNode.children,function(x){x.classList.toggle("on",x===b)})}
+  else if(/^[cs][mp]$/.test(a)){var key=a[0]==="c"?"cr":"sg",d=a[1]==="p"?1:-1;o[key]=Math.max(0,Math.min(12,o[key]+d));$("cf_"+a[0]+o.id).textContent=o[key]}
+  else return;
+  $("cf_l"+o.id).textContent=cfLingo(o.cr,o.sg);
+  if(o.name.trim()&&q.reg[o.name.trim().toLowerCase()])cfReg(o);
+  cfSave();cfSum()});
+$("v").addEventListener("input",function(e){var t=e.target;if(S.type!=="cf"||!S.cf||!t.id||!/^cf_[nt]\d+$/.test(t.id))return;var o=cfFind(t.id.slice(4));if(!o)return;if(t.id[3]==="n")o.name=t.value;else o.nt=t.value;cfSave();cfSum()});
+$("v").addEventListener("change",function(e){var t=e.target;if(S.type!=="cf"||!S.cf||!t.id||!/^cf_[nt]\d+$/.test(t.id))return;var o=cfFind(t.id.slice(4));if(o){cfReg(o);cfSave()}});
 $("bk").onclick=function(){if(i>0){i--;render()}};
 $("rs").onclick=function(){i=0;S={};render()};
 render();
